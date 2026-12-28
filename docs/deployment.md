@@ -25,30 +25,40 @@ For production, replace `dev` with `prod`. There is no lab in production.
 `.github/workflows/deploy.yml` deploys production after each merge into `main`. It is skipped until this setup is
 done. It needs an account administrator, once.
 
-1. **Create a service principal**, the technical identity that deploys. In the workspace: *Settings, Identity
-   and access, Service principals, Add*. Note its application ID and its numeric ID.
-2. **Give it the rights it needs**: use of the workspace, ownership or `ALL PRIVILEGES` on the catalog
-   `taxi_prod`, and *Can manage* on the production jobs and pipeline.
-3. **Trust this repository only**, and only its `prod` environment:
+1. **Create a service principal**, the technical identity that deploys:
+   `databricks service-principals create --display-name github-deploy-taxi --active`.
+   Note its `applicationId` and its numeric `id`. It has no password and no token.
+2. **Give it the rights it needs.** Put the application ID in the `deployer` variable of the `prod` target, in
+   `databricks.yml`, then run this once by hand:
 
    ```bash
-   databricks account service-principal-federation-policy create <NUMERIC_ID> --json '{
-     "oidc_policy": {
-       "issuer": "https://token.actions.githubusercontent.com",
-       "audiences": ["<DATABRICKS_ACCOUNT_ID>"],
-       "subject": "repo:fleury-fcn@202216438/DataBricks_project@1436315253:environment:prod"
-     }
-   }'
+   databricks bundle deploy -t prod           # CAN_MANAGE on the resources and the folder of this bundle
+   databricks bundle run -t prod governance   # read access to Gold
    ```
+
+3. **Trust this repository only**, and only its `prod` environment. This step happens in the account console
+   (accounts.azuredatabricks.net), as an account administrator: *User management, Service principals,
+   github-deploy-taxi, Credentials & secrets, Federation policies, Create policy*.
+
+   | Field | Value |
+   | --- | --- |
+   | Issuer | `https://token.actions.githubusercontent.com` |
+   | Audience | the Databricks account ID |
+   | Subject | `repo:fleury-fcn@202216438/DataBricks_project@1436315253:environment:prod` |
 
    The numbers identify the owner and the repository. GitHub adds them for repositories created since 15 July
    2026, so that nobody can take over the name of a deleted repository.
-4. **In GitHub**, *Settings, Environments*, create `prod`. In *Settings, Secrets and variables, Actions,
-   Variables*, add `DATABRICKS_HOST` (the workspace address), `DATABRICKS_CLIENT_ID` (the application ID) and
-   `ALERT_EMAIL`.
 
-None of these values is a secret. GitHub proves its identity with a signed token that lasts a few minutes, so
-there is no password to store, renew or leak.
+   The console refuses personal Microsoft accounts, such as a Gmail address. Use an account of the directory
+   (`name@directory.onmicrosoft.com`). On the first connection, a global administrator of the directory becomes
+   account administrator.
+4. **In GitHub**, *Settings, Environments*, create `prod`, allow only the `main` branch, and add the secret
+   `ALERT_EMAIL`. Then in *Settings, Secrets and variables, Actions, Variables*, add two **repository** variables:
+   `DATABRICKS_HOST` (the workspace address) and `DATABRICKS_CLIENT_ID` (the application ID). Do not put them in
+   the environment: GitHub reads the condition that skips the job before it opens the environment.
+
+None of this is a password. `ALERT_EMAIL` is a secret only to stay out of the public logs. GitHub proves its
+identity with a signed token that lasts a few minutes, so there is nothing to store, renew or leak.
 
 ## After a change of quality rules
 
