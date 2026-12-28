@@ -11,10 +11,13 @@ from pathlib import Path
 BLUE, ORANGE, GREY = "#257de0", "#f47230", "#9c9c9c"
 
 DATASETS = {
+    # Units are part of the figures: counters ignore some number formats.
     "totals": """
-SELECT sum(trips) AS trips, sum(revenue) AS revenue, sum(revenue) / sum(trips) AS average_ticket,
-       (SELECT 1 - (SELECT count(*) FROM silver.trips) / sum(n)
-        FROM (SELECT DISTINCT source_month, bronze_rows AS n FROM gold.quality_by_month)) AS rejected_share
+SELECT round(sum(trips) / 1e6, 1) AS trips_millions,
+       round(sum(revenue) / 1e9, 2) AS revenue_billions,
+       round(sum(revenue) / sum(trips), 2) AS average_ticket,
+       (SELECT round(100 * (1 - (SELECT count(*) FROM silver.trips) / sum(n)), 1)
+        FROM (SELECT DISTINCT source_month, bronze_rows AS n FROM gold.quality_by_month)) AS rejected_percent
 FROM gold.kpi_daily""",
     "monthly": """
 SELECT to_date(date_trunc('MONTH', pickup_date)) AS month, sum(trips) / count(*) AS trips_per_day
@@ -39,14 +42,12 @@ FROM ml.predictions_zone_hour p JOIN ml.features_zone_hour f USING (pickup_zone_
 CROSS JOIN (VALUES ('Observed'), ('Forecast')) AS s(series)
 WHERE f.trips IS NOT NULL GROUP BY ALL""",
     "scores": """
-SELECT CASE forecast WHEN 'model' THEN 'Our model' WHEN 'same_hour_last_week' THEN 'Same hour last week'
-       ELSE 'Average of the last 4 weeks' END AS forecast, wape
+SELECT CASE forecast WHEN 'model' THEN 'Our model' WHEN 'same_hour_last_week' THEN 'Last week'
+       ELSE '4-week average' END AS forecast, wape
 FROM ml.forecast_scores WHERE scored_at = (SELECT max(scored_at) FROM ml.forecast_scores)""",
 }
 
 NUMBER = {"type": "number", "abbreviation": "compact", "decimalPlaces": {"type": "max", "places": 1}}
-MONEY = {"type": "number-currency", "currencyCode": "USD", "abbreviation": "compact"}
-TICKET = {"type": "number-currency", "currencyCode": "USD", "decimalPlaces": {"type": "fixed", "places": 2}}
 PERCENT = {"type": "number-percent", "decimalPlaces": {"type": "fixed", "places": 1}}
 
 
@@ -77,8 +78,8 @@ def axis(field, kind, title, fmt=None, **scale):
     return out
 
 
-def counter(field, title, fmt):
-    value = {"fieldName": field, "displayName": title, "format": fmt}
+def counter(field, title):
+    value = {"fieldName": field, "displayName": title}
     return widget(f"kpi_{field}", "totals", [field], "counter", 2, {"value": value}, title)
 
 
@@ -139,10 +140,10 @@ PAGES = [
         (
             3,
             [
-                (3, counter("trips", "Trips", NUMBER)),
-                (3, counter("revenue", "Revenue (USD)", MONEY)),
-                (3, counter("average_ticket", "Average ticket (USD)", TICKET)),
-                (3, counter("rejected_share", "Source rows rejected", PERCENT)),
+                (3, counter("trips_millions", "Trips (millions)")),
+                (3, counter("revenue_billions", "Revenue (billion USD)")),
+                (3, counter("average_ticket", "Average ticket (USD)")),
+                (3, counter("rejected_percent", "Source rows rejected (%)")),
             ],
         ),
         (

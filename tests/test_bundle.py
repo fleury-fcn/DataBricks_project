@@ -30,7 +30,7 @@ def test_resource_files_are_valid_yaml(file):
     assert resources(file)
 
 
-@pytest.mark.parametrize("path", notebook_tasks())
+@pytest.mark.parametrize("path", list(notebook_tasks()))
 def test_every_task_points_to_an_existing_notebook(path):
     assert (ROOT / "resources" / path).resolve().is_file()
 
@@ -51,3 +51,13 @@ def test_resource_keys_are_unique_across_types():
 def test_the_lab_never_reaches_production():
     content = yaml.safe_load((ROOT / "resources" / "lab.job.yml").read_text())
     assert set(content["targets"]) == {"dev"}
+
+
+def test_the_dashboard_file_matches_the_script_that_builds_it():
+    import json
+    import sys
+
+    sys.path.append(str(ROOT / "scripts"))
+    from build_dashboard import build
+
+    assert json.loads((ROOT / "dashboards" / "taxi.lvdash.json").read_text()) == build()

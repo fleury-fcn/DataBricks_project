@@ -25,6 +25,7 @@ sys.path.append(os.path.abspath("../src"))
 
 import mlflow
 from mlflow import MlflowClient
+from mlflow.exceptions import MlflowException
 
 from taxi.config import Lakehouse
 from taxi.forecast import FEATURES
@@ -35,18 +36,35 @@ mlflow.set_registry_uri("databricks-uc")
 
 # COMMAND ----------
 
+# Created first, so that the dashboard always finds the table, even empty.
+spark.sql(f"""
+CREATE TABLE IF NOT EXISTS {lake.ml}.predictions_zone_hour (
+  pickup_zone_id INT, day DATE, hour INT, predicted_trips DOUBLE, model_version STRING, predicted_at TIMESTAMP
+) CLUSTER BY (day) COMMENT 'Day-ahead forecast of trips per pickup zone and hour'
+""")
+
+# COMMAND ----------
+
 # Training promotes a model only when it beats the simple forecasts. With little history, there may be no
 # champion yet: this is a normal outcome, not a failure.
-if "champion" not in MlflowClient().get_registered_model(MODEL).aliases:
+try:
+    champion = MlflowClient().get_model_version_by_alias(MODEL, "champion")
+except MlflowException as error:
+    if error.error_code != "RESOURCE_DOES_NOT_EXIST":
+        raise
+    champion = None
+
+# COMMAND ----------
+
+if champion is None:
     dbutils.notebook.exit("No champion yet: the simple forecasts are still better. Nothing to predict.")
 
-champion = MlflowClient().get_model_version_by_alias(MODEL, "champion")
 model = mlflow.sklearn.load_model(f"models:/{MODEL}@champion")
 
 rows = (
     spark.table(f"{lake.ml}.features_zone_hour")
     .where(f"day >= DATE'{dbutils.widgets.get('test_start')}'")
-    .select("pickup_zone_id", "day", "hour", *FEATURES)
+    .select("pickup_zone_id", "day", *FEATURES)  # hour is one of the features
     .toPandas()
 )
 rows["predicted_trips"] = model.predict(rows[FEATURES].astype("float64"))
@@ -57,11 +75,6 @@ spark.createDataFrame(
 
 # COMMAND ----------
 
-spark.sql(f"""
-CREATE TABLE IF NOT EXISTS {lake.ml}.predictions_zone_hour (
-  pickup_zone_id INT, day DATE, hour INT, predicted_trips DOUBLE, model_version STRING, predicted_at TIMESTAMP
-) CLUSTER BY (day) COMMENT 'Day-ahead forecast of trips per pickup zone and hour'
-""")
 spark.sql(f"""
 MERGE INTO {lake.ml}.predictions_zone_hour t USING new_predictions s
 ON t.pickup_zone_id = s.pickup_zone_id AND t.day = s.day AND t.hour = s.hour

@@ -48,3 +48,8 @@ def test_every_feature_exists(features):
 
 def test_scores():
     assert scores([10, 0, 10], [8, 0, 14]) == {"mae": 2.0, "wape": pytest.approx(0.3)}
+
+
+def test_the_selection_used_for_predictions_has_no_duplicate_column():
+    columns = ["pickup_zone_id", "day", *FEATURES]
+    assert len(columns) == len(set(columns)) and "hour" in columns

@@ -10,9 +10,9 @@ LAKE = Lakehouse("spark_catalog")
 def build(spark):
     """Create a tiny but complete lakehouse: 10 source rows, 9 valid, 1 rejected."""
 
-    def _build(**changes):
+    def _build(min_vendor_rows=1, **changes):
         n = {"source": 10, "bronze": 10, "rescued": 0, "silver": 9, "ids": 9, "quarantine": 1, "fact": 9, "daily": 9}
-        n |= changes
+        n |= {"rejected_vendor": 1} | changes
         for db in ("ops", "bronze", "silver", "gold"):
             spark.sql(f"DROP DATABASE IF EXISTS {db} CASCADE")
             spark.sql(f"CREATE DATABASE {db}")
@@ -31,12 +31,20 @@ def build(spark):
         )
         table(
             "silver.trips",
-            f"SELECT {month}, id % {n['ids']} AS trip_id, 10D AS total_amount FROM range({n['silver']})",
+            f"SELECT {month}, 1 AS vendor_id, id % {n['ids']} AS trip_id, 10D AS total_amount "
+            f"FROM range({n['silver']})",
         )
-        table("silver.trips_quarantine", f"SELECT {month} FROM range({n['quarantine']})")
+        table(
+            "silver.trips_quarantine",
+            f"SELECT {month}, {n['rejected_vendor']} AS vendor_id FROM range({n['quarantine']})",
+        )
         table("gold.fact_trips", f"SELECT {month}, 10D AS total_amount FROM range({n['fact']})")
         table("gold.kpi_daily", f"SELECT DATE'2024-01-01' AS pickup_date, {n['daily']}L AS trips")
-        return {r.check_name for r in spark.sql(monthly_checks(LAKE)).collect() if not r.passed}
+        return {
+            r.check_name
+            for r in spark.sql(monthly_checks(LAKE, min_vendor_rows=min_vendor_rows)).collect()
+            if not r.passed
+        }
 
     return _build
 
@@ -54,7 +62,12 @@ def test_a_healthy_lakehouse_passes_every_check(build):
         ({"quarantine": 2}, {"silver_plus_quarantine_within_bronze", "quarantine_share_is_usual"}),
         ({"fact": 8, "daily": 8}, {"fact_equals_silver", "fact_revenue_equals_silver"}),
         ({"daily": 5}, {"daily_kpi_equals_fact"}),
+        ({"rejected_vendor": 7}, {"no_vendor_mostly_rejected"}),
     ],
 )
 def test_each_defect_is_caught_by_the_right_check(build, defect, expected):
     assert build(**defect) == expected
+
+
+def test_a_tiny_vendor_does_not_raise_the_alarm(build):
+    assert build(min_vendor_rows=2, rejected_vendor=7) == set()
