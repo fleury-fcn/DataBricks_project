@@ -33,3 +33,8 @@ def test_task_dependencies_exist():
             keys = {t["task_key"] for t in job["tasks"]}
             for task in job["tasks"]:
                 assert {d["task_key"] for d in task.get("depends_on", [])} <= keys
+
+
+def test_resource_keys_are_unique_across_types():
+    keys = [k for f in RESOURCES for kind in yaml.safe_load(f.read_text())["resources"].values() for k in kind]
+    assert len(keys) == len(set(keys))

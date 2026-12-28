@@ -21,7 +21,7 @@ resources:
       tasks:
         - task_key: refresh_pipeline
           pipeline_task:
-            pipeline_id: ${resources.pipelines.lakehouse.id}
+            pipeline_id: ${resources.pipelines.medallion.id}
         - task_key: checks
           depends_on:
             - task_key: refresh_pipeline
