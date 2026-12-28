@@ -4,9 +4,11 @@
       "name": "totals",
       "displayName": "totals",
       "queryLines": [
-        "SELECT sum(trips) AS trips, sum(revenue) AS revenue, sum(revenue) / sum(trips) AS average_ticket,\n",
-        "       (SELECT 1 - (SELECT count(*) FROM silver.trips) / sum(n)\n",
-        "        FROM (SELECT DISTINCT source_month, bronze_rows AS n FROM gold.quality_by_month)) AS rejected_share\n",
+        "SELECT round(sum(trips) / 1e6, 1) AS trips_millions,\n",
+        "       round(sum(revenue) / 1e9, 2) AS revenue_billions,\n",
+        "       round(sum(revenue) / sum(trips), 2) AS average_ticket,\n",
+        "       (SELECT round(100 * (1 - (SELECT count(*) FROM silver.trips) / sum(n)), 1)\n",
+        "        FROM (SELECT DISTINCT source_month, bronze_rows AS n FROM gold.quality_by_month)) AS rejected_percent\n",
         "FROM gold.kpi_daily\n"
       ]
     },
@@ -66,8 +68,8 @@
       "name": "scores",
       "displayName": "scores",
       "queryLines": [
-        "SELECT CASE forecast WHEN 'model' THEN 'Our model' WHEN 'same_hour_last_week' THEN 'Same hour last week'\n",
-        "       ELSE 'Average of the last 4 weeks' END AS forecast, wape\n",
+        "SELECT CASE forecast WHEN 'model' THEN 'Our model' WHEN 'same_hour_last_week' THEN 'Last week'\n",
+        "       ELSE '4-week average' END AS forecast, wape\n",
         "FROM ml.forecast_scores WHERE scored_at = (SELECT max(scored_at) FROM ml.forecast_scores)\n"
       ]
     }
@@ -98,7 +100,7 @@
         },
         {
           "widget": {
-            "name": "kpi_trips",
+            "name": "kpi_trips_millions",
             "queries": [
               {
                 "name": "main_query",
@@ -106,8 +108,8 @@
                   "datasetName": "totals",
                   "fields": [
                     {
-                      "name": "trips",
-                      "expression": "`trips`"
+                      "name": "trips_millions",
+                      "expression": "`trips_millions`"
                     }
                   ],
                   "disaggregated": true
@@ -119,21 +121,13 @@
               "widgetType": "counter",
               "encodings": {
                 "value": {
-                  "fieldName": "trips",
-                  "displayName": "Trips",
-                  "format": {
-                    "type": "number",
-                    "abbreviation": "compact",
-                    "decimalPlaces": {
-                      "type": "max",
-                      "places": 1
-                    }
-                  }
+                  "fieldName": "trips_millions",
+                  "displayName": "Trips (millions)"
                 }
               },
               "frame": {
                 "showTitle": true,
-                "title": "Trips"
+                "title": "Trips (millions)"
               }
             }
           },
@@ -146,7 +140,7 @@
         },
         {
           "widget": {
-            "name": "kpi_revenue",
+            "name": "kpi_revenue_billions",
             "queries": [
               {
                 "name": "main_query",
@@ -154,8 +148,8 @@
                   "datasetName": "totals",
                   "fields": [
                     {
-                      "name": "revenue",
-                      "expression": "`revenue`"
+                      "name": "revenue_billions",
+                      "expression": "`revenue_billions`"
                     }
                   ],
                   "disaggregated": true
@@ -167,18 +161,13 @@
               "widgetType": "counter",
               "encodings": {
                 "value": {
-                  "fieldName": "revenue",
-                  "displayName": "Revenue (USD)",
-                  "format": {
-                    "type": "number-currency",
-                    "currencyCode": "USD",
-                    "abbreviation": "compact"
-                  }
+                  "fieldName": "revenue_billions",
+                  "displayName": "Revenue (billion USD)"
                 }
               },
               "frame": {
                 "showTitle": true,
-                "title": "Revenue (USD)"
+                "title": "Revenue (billion USD)"
               }
             }
           },
@@ -213,15 +202,7 @@
               "encodings": {
                 "value": {
                   "fieldName": "average_ticket",
-                  "displayName": "Average ticket (USD)",
-                  "format": {
-                    "type": "number-currency",
-                    "currencyCode": "USD",
-                    "decimalPlaces": {
-                      "type": "fixed",
-                      "places": 2
-                    }
-                  }
+                  "displayName": "Average ticket (USD)"
                 }
               },
               "frame": {
@@ -239,7 +220,7 @@
         },
         {
           "widget": {
-            "name": "kpi_rejected_share",
+            "name": "kpi_rejected_percent",
             "queries": [
               {
                 "name": "main_query",
@@ -247,8 +228,8 @@
                   "datasetName": "totals",
                   "fields": [
                     {
-                      "name": "rejected_share",
-                      "expression": "`rejected_share`"
+                      "name": "rejected_percent",
+                      "expression": "`rejected_percent`"
                     }
                   ],
                   "disaggregated": true
@@ -260,20 +241,13 @@
               "widgetType": "counter",
               "encodings": {
                 "value": {
-                  "fieldName": "rejected_share",
-                  "displayName": "Source rows rejected",
-                  "format": {
-                    "type": "number-percent",
-                    "decimalPlaces": {
-                      "type": "fixed",
-                      "places": 1
-                    }
-                  }
+                  "fieldName": "rejected_percent",
+                  "displayName": "Source rows rejected (%)"
                 }
               },
               "frame": {
                 "showTitle": true,
-                "title": "Source rows rejected"
+                "title": "Source rows rejected (%)"
               }
             }
           },
