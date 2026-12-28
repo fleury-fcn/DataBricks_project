@@ -24,7 +24,8 @@ silver AS (
 ),
 quarantine AS (SELECT source_month, count(*) AS n FROM {lake.silver}.trips_quarantine GROUP BY source_month),
 fact AS (
-  SELECT source_month, count(*) AS n, round(sum(total_amount), 2) AS revenue FROM {lake.gold}.fact_trips GROUP BY source_month
+  SELECT source_month, count(*) AS n, round(sum(total_amount), 2) AS revenue
+  FROM {lake.gold}.fact_trips GROUP BY source_month
 ),
 daily AS (
   SELECT date_format(pickup_date, 'yyyy-MM') AS source_month, sum(trips) AS n FROM {lake.gold}.kpi_daily GROUP BY 1

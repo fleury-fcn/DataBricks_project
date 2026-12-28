@@ -83,14 +83,13 @@ FROM {lake.ops}.source_profile GROUP BY situation ORDER BY rows DESC
 # COMMAND ----------
 
 display(
-    spark.sql("""
-SELECT 'distance_mi' AS measure, percentile(trip_distance_mi, array(0.5, 0.95, 0.99, 0.999, 0.9999)) AS p50_95_99_999_9999,
-       max(trip_distance_mi) AS maximum FROM trips
-UNION ALL
-SELECT 'duration_min', percentile(trip_duration_min, array(0.5, 0.95, 0.99, 0.999, 0.9999)), max(trip_duration_min) FROM trips
-UNION ALL
-SELECT 'total_usd', percentile(total_amount, array(0.5, 0.95, 0.99, 0.999, 0.9999)), max(total_amount) FROM trips
-""")
+    spark.sql(
+        " UNION ALL ".join(
+            f"SELECT '{column}' AS measure, max({column}) AS maximum, "
+            f"percentile({column}, array(0.5, 0.95, 0.99, 0.999, 0.9999)) AS p50_p95_p99_p999_p9999 FROM trips"
+            for column in ("trip_distance_mi", "trip_duration_min", "total_amount")
+        )
+    )
 )
 
 # COMMAND ----------

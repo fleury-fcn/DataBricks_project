@@ -1,0 +1,21 @@
+resources:
+  pipelines:
+    lakehouse:
+      name: taxi-lakehouse
+      catalog: ${var.catalog}
+      schema: bronze
+      serverless: true
+      continuous: false
+      channel: CURRENT
+      root_path: ../pipelines
+      libraries:
+        - glob:
+            include: ../pipelines/**
+      configuration:
+        taxi.catalog: ${var.catalog}
+        taxi.src_path: ${workspace.file_path}/src
+        taxi.with_lab: ${var.with_lab}
+      event_log:
+        catalog: ${var.catalog}
+        schema: ops
+        name: pipeline_events
