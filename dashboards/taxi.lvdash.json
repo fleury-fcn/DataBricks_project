@@ -84,7 +84,7 @@
             "name": "t1",
             "multilineTextboxSpec": {
               "lines": [
-                "# New York yellow taxis\n",
+                "## New York yellow taxis\n",
                 "Valid trips only. Source: NYC Taxi & Limousine Commission.\n"
               ]
             }
@@ -168,7 +168,7 @@
               "encodings": {
                 "value": {
                   "fieldName": "revenue",
-                  "displayName": "Revenue",
+                  "displayName": "Revenue (USD)",
                   "format": {
                     "type": "number-currency",
                     "currencyCode": "USD",
@@ -178,7 +178,7 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "Revenue"
+                "title": "Revenue (USD)"
               }
             }
           },
@@ -213,7 +213,7 @@
               "encodings": {
                 "value": {
                   "fieldName": "average_ticket",
-                  "displayName": "Average ticket",
+                  "displayName": "Average ticket (USD)",
                   "format": {
                     "type": "number-currency",
                     "currencyCode": "USD",
@@ -226,7 +226,7 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "Average ticket"
+                "title": "Average ticket (USD)"
               }
             }
           },
@@ -521,7 +521,7 @@
             "name": "t2",
             "multilineTextboxSpec": {
               "lines": [
-                "# What changed after 5 January 2025\n",
+                "## What changed after 5 January 2025\n",
                 "Each month is compared with the same month one year before. Trips that never touch the zone show what changed everywhere. This is a comparison, not a proof of cause.\n"
               ]
             }
@@ -530,7 +530,7 @@
             "x": 0,
             "y": 0,
             "width": 12,
-            "height": 2
+            "height": 3
           }
         },
         {
@@ -616,7 +616,7 @@
           },
           "position": {
             "x": 0,
-            "y": 2,
+            "y": 3,
             "width": 12,
             "height": 6
           }
@@ -704,7 +704,7 @@
           },
           "position": {
             "x": 0,
-            "y": 8,
+            "y": 9,
             "width": 6,
             "height": 6
           }
@@ -794,7 +794,7 @@
           },
           "position": {
             "x": 6,
-            "y": 8,
+            "y": 9,
             "width": 6,
             "height": 6
           }

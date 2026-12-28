@@ -127,14 +127,21 @@ PAGES = [
         "Demand",
         (
             2,
-            [(12, text("t1", "# New York yellow taxis", "Valid trips only. Source: NYC Taxi & Limousine Commission."))],
+            [
+                (
+                    12,
+                    text(
+                        "t1", "## New York yellow taxis", "Valid trips only. Source: NYC Taxi & Limousine Commission."
+                    ),
+                )
+            ],
         ),
         (
             3,
             [
                 (3, counter("trips", "Trips", NUMBER)),
-                (3, counter("revenue", "Revenue", MONEY)),
-                (3, counter("average_ticket", "Average ticket", TICKET)),
+                (3, counter("revenue", "Revenue (USD)", MONEY)),
+                (3, counter("average_ticket", "Average ticket (USD)", TICKET)),
                 (3, counter("rejected_share", "Source rows rejected", PERCENT)),
             ],
         ),
@@ -205,13 +212,13 @@ PAGES = [
         "congestion",
         "Congestion charge",
         (
-            2,
+            3,
             [
                 (
                     12,
                     text(
                         "t2",
-                        "# What changed after 5 January 2025",
+                        "## What changed after 5 January 2025",
                         "Each month is compared with the same month one year before. Trips that never touch the zone "
                         "show what changed everywhere. This is a comparison, not a proof of cause.",
                     ),
