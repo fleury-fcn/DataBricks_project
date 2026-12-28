@@ -29,3 +29,15 @@ resources:
             - task_key: train
           notebook_task:
             notebook_path: ../notebooks/15_batch_predict.py
+
+    docs_assistant:
+      name: taxi-docs-assistant
+      description: Step 15, option. Indexes the documentation, answers questions from it and marks the answers.
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+      tasks:
+        - task_key: ask_the_docs
+          disable_auto_optimization: true
+          notebook_task:
+            notebook_path: ../notebooks/15_ask_the_docs.py
