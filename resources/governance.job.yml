@@ -1,0 +1,14 @@
+resources:
+  jobs:
+    governance:
+      name: taxi-governance
+      description: Step 13. Applies the rights and proves them. Run it after a change of groups or schemas.
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: with_lab
+          default: ${var.with_lab}
+      tasks:
+        - task_key: rights
+          notebook_task:
+            notebook_path: ../notebooks/13_governance.py
