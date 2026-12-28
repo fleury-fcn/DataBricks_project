@@ -13,6 +13,7 @@ State on 28 December 2026. Three lists: what was run and passed, what was measur
 | End-to-end checks | Production, 34 months | 306 passed out of 306 (9 checks per month) |
 | Failure on purpose (rejection limit set to zero) | Dev | Only the 4 targeted checks out of 32 failed, the next tasks did not start |
 | Repair of that run | Dev | Failed tasks and the next ones restarted, the pipeline did not |
+| Whole monthly chain in one run: pipeline, checks, metric view, training, predictions, dashboard | Production, 34 months | Passed in 10 min 51 s, row counts unchanged, no failed check |
 | Rights | Dev and production | `taxi_analysts` can select from `gold` only, read in `information_schema` |
 | Row filter and column mask | Dev | A user outside `taxi_engineers` sees Manhattan only, without the tips |
 | Genie, "What is the average ticket in Manhattan?" | Dev | 22.87 USD, same as the control query |
@@ -33,6 +34,12 @@ State on 28 December 2026. Three lists: what was run and passed, what was measur
 | Forecast error (WAPE), September and October 2026 | 14.7 %, against 17.7 % for the best simple forecast |
 
 122,675,354 + 5,162,459 + 2 = 127,837,815: every source row is accounted for.
+
+The model was trained twice in production on the same months: 14.68 %, then 14.63 %. A new training moves the
+error by a few hundredths of a point, so a gap that small between two models proves nothing.
+
+The dashboard shows where the model is weakest: it expects too many trips in the first week of September 2026,
+the week of Labor Day. It does not know the public holidays.
 
 | Dev, 4 months | Value |
 | --- | ---: |
