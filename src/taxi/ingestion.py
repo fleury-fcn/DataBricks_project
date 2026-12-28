@@ -13,6 +13,8 @@ from taxi.config import TLC_BASE_URL, validate_month
 
 CHUNK_BYTES = 8 * 1024 * 1024
 TIMEOUT_SECONDS = 60
+# Without this header the server compresses text files on the fly and no longer announces their size.
+HEADERS = {"Accept-Encoding": "identity"}
 
 
 @dataclass
@@ -78,11 +80,13 @@ def fetch_file(
             dataset, source_month, os.path.basename(target), url, target, size, rows, status, datetime.now(UTC)
         )
 
-    head = session.head(url, timeout=TIMEOUT_SECONDS, allow_redirects=True)
+    head = session.head(url, headers=HEADERS, timeout=TIMEOUT_SECONDS, allow_redirects=True)
     # CloudFront answers 403, not 404, for a file that does not exist yet.
     if head.status_code in (403, 404):
         return result("not_published", 0, None)
     head.raise_for_status()
+    if "Content-Length" not in head.headers:
+        raise OSError(f"{url}: the server did not announce a size, the download cannot be checked")
     expected = int(head.headers["Content-Length"])
 
     if os.path.exists(target) and os.path.getsize(target) == expected:
@@ -90,7 +94,7 @@ def fetch_file(
 
     with tempfile.TemporaryDirectory() as folder:
         local = os.path.join(folder, os.path.basename(target))
-        with session.get(url, stream=True, timeout=TIMEOUT_SECONDS) as response:
+        with session.get(url, headers=HEADERS, stream=True, timeout=TIMEOUT_SECONDS) as response:
             response.raise_for_status()
             with open(local, "wb") as out:
                 for chunk in response.iter_content(CHUNK_BYTES):

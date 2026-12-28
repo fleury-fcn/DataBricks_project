@@ -28,7 +28,8 @@ class FakeSession:
     def __init__(self, response):
         self.response, self.downloads = response, 0
 
-    def head(self, *_, **__):
+    def head(self, *_, headers=None, **__):
+        self.headers = headers
         return self.response
 
     def get(self, *_, **__):
@@ -58,3 +59,16 @@ def test_truncated_download_never_reaches_the_volume(tmp_path):
     with pytest.raises(OSError):
         fetch_file(FakeSession(FakeResponse(b"abc", announced=10)), "u", target, "trips")
     assert not os.path.exists(target)
+
+
+def test_the_server_is_asked_not_to_compress(tmp_path):
+    session = FakeSession(FakeResponse(b"abc"))
+    fetch_file(session, "u", str(tmp_path / "f"), "zones")
+    assert session.headers == {"Accept-Encoding": "identity"}
+
+
+def test_a_file_without_announced_size_is_refused(tmp_path):
+    response = FakeResponse(b"abc")
+    response.headers = {}
+    with pytest.raises(OSError, match="did not announce"):
+        fetch_file(FakeSession(response), "u", str(tmp_path / "f"), "zones")
