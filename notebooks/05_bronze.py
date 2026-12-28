@@ -31,36 +31,29 @@ CHECKPOINT = f"{lake.checkpoints}/lab_trips"
 # MAGIC The checkpoint remembers every file already read. `availableNow` reads what is new, then stops, so no
 # MAGIC compute stays on between two loads.
 # MAGIC
-# MAGIC When a new column appears, Auto Loader stops on purpose after saving the new schema. One restart is
-# MAGIC enough. That is exactly what happens between the 2024 files and January 2025.
+# MAGIC When a new column appears, Auto Loader saves the new schema and **stops with an error, on purpose**. The
+# MAGIC next start uses the new schema. This is what happens between the 2024 files and January 2025: on its
+# MAGIC very first run this task fails once, and the job starts it again (`max_retries` in the job file).
 
 # COMMAND ----------
 
 
 def load_trips(file_pattern: str) -> None:
-    for attempt in (1, 2):
-        try:
-            source = (
-                spark.readStream.format("cloudFiles")
-                .options(**trips_reader_options(schema_location=f"{CHECKPOINT}/schema"))
-                .option("cloudFiles.schemaHints", TRIP_HINTS)
-                .option("pathGlobFilter", file_pattern)
-                .load(f"{lake.landing}/trips/")
-            )
-            query = (
-                with_provenance(source)
-                .writeStream.option("checkpointLocation", f"{CHECKPOINT}/state")
-                .option("mergeSchema", "true")
-                .trigger(availableNow=True)
-                .toTable(TARGET)
-            )
-            query.awaitTermination()
-            return
-        except Exception as error:
-            if attempt == 1 and "UNKNOWN_FIELD" in str(error).upper():
-                print("New column detected, schema saved. Restarting once.")
-                continue
-            raise
+    source = (
+        spark.readStream.format("cloudFiles")
+        .options(**trips_reader_options(schema_location=f"{CHECKPOINT}/schema"))
+        .option("cloudFiles.schemaHints", TRIP_HINTS)
+        .option("pathGlobFilter", file_pattern)
+        .load(f"{lake.landing}/trips/")
+    )
+    query = (
+        with_provenance(source)
+        .writeStream.option("checkpointLocation", f"{CHECKPOINT}/state")
+        .option("mergeSchema", "true")
+        .trigger(availableNow=True)
+        .toTable(TARGET)
+    )
+    query.awaitTermination()
 
 
 def rows() -> int:

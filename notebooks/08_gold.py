@@ -15,6 +15,8 @@ import sys
 
 sys.path.append(os.path.abspath("../src"))
 
+from pyspark.sql import functions as F
+
 from taxi import gold
 from taxi.config import Lakehouse
 from taxi.zones import clean_zones
@@ -66,11 +68,8 @@ for table, key in PRIMARY_KEYS.items():
     spark.sql(f"ALTER TABLE {g}.{table} ALTER COLUMN {key} SET NOT NULL")
     spark.sql(f"ALTER TABLE {g}.{table} ADD CONSTRAINT {table}_pk PRIMARY KEY ({key})")
 for column, table in FOREIGN_KEYS.items():
-    orphans = spark.table(f"{g}.fact_trips").join(
-        spark.table(f"{g}.{table}").select(PRIMARY_KEYS[table]),
-        on=spark.table(f"{g}.fact_trips")[column] == spark.table(f"{g}.{table}")[PRIMARY_KEYS[table]],
-        how="left_anti",
-    )
+    known = spark.table(f"{g}.{table}").select(F.col(PRIMARY_KEYS[table]).alias(column))
+    orphans = spark.table(f"{g}.fact_trips").select(column).join(known, on=column, how="left_anti")
     assert orphans.isEmpty(), f"fact_trips.{column} has values that are absent from {table}"
     spark.sql(
         f"ALTER TABLE {g}.fact_trips ADD CONSTRAINT fact_{column}_fk FOREIGN KEY ({column}) REFERENCES {g}.{table}"

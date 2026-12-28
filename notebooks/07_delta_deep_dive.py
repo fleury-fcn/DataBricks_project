@@ -37,8 +37,11 @@ def version() -> int:
 
 # COMMAND ----------
 
+# Databricks compacts small files by itself after a write. That background commit can collide with the
+# RESTORE below (ConcurrentWriteException), so it is switched off on this small copy.
 spark.sql(f"""
-CREATE OR REPLACE TABLE {COPY} TBLPROPERTIES (delta.enableChangeDataFeed = true) AS
+CREATE OR REPLACE TABLE {COPY}
+TBLPROPERTIES (delta.enableChangeDataFeed = true, delta.autoOptimize.autoCompact = false) AS
 SELECT * EXCEPT (warnings) FROM {lake.silver}.trips WHERE source_month = '2024-01'
 """)
 start_version, start_rows = version(), rows()

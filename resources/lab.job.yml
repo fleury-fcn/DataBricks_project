@@ -11,6 +11,8 @@ resources:
           notebook_task:
             notebook_path: ../notebooks/04_explore.py
         - task_key: bronze
+          # Auto Loader stops once when a new column appears, then loads it at the next attempt.
+          max_retries: 2
           notebook_task:
             notebook_path: ../notebooks/05_bronze.py
         - task_key: silver
