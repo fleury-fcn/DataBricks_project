@@ -8,6 +8,7 @@ from pyspark import pipelines as dp
 
 from taxi.config import Lakehouse
 from taxi.quality import QUARANTINE_RULES, WARNING_RULES
+from taxi.schemas import LOCAL_TIME_FEATURE
 from taxi.transform import clean_trips, flag_trips, quarantined_trips, valid_trips
 from taxi.zones import clean_zones
 
@@ -30,7 +31,7 @@ def trips_valid():
 dp.create_streaming_table(
     name=f"{lake.silver}.trips",
     comment="Valid trips, one row per trip",
-    table_properties={"quality": "silver"},
+    table_properties={"quality": "silver"} | LOCAL_TIME_FEATURE,
     cluster_by=["source_month", "pickup_at"],
     expect_all_or_fail={"has_a_key": "trip_id IS NOT NULL AND source_month IS NOT NULL"},
 )
@@ -46,6 +47,7 @@ dp.create_auto_cdc_flow(
 @dp.table(
     name=f"{lake.silver}.trips_quarantine",
     comment="Rejected trips, with the names of the rules they break",
+    table_properties={"quality": "quarantine"} | LOCAL_TIME_FEATURE,
     cluster_by=["source_month"],
 )
 def trips_quarantine():

@@ -26,10 +26,13 @@ import sys
 
 sys.path.append(os.path.abspath("../src"))
 
+from datetime import datetime
+
 import mlflow
 import pandas as pd
 from mlflow import MlflowClient
 from mlflow.models import infer_signature
+from pyspark.sql import functions as F
 from sklearn.ensemble import HistGradientBoostingRegressor
 
 from taxi.config import Lakehouse
@@ -122,6 +125,7 @@ report = spark.createDataFrame(
     [(test_start, test_end, n, str(v) if v else None, m, w) for n, v, m, w in summary],
     "test_start STRING, test_end STRING, forecast STRING, model_version STRING, mae DOUBLE, wape DOUBLE",
 )
+report = report.withColumn("scored_at", F.lit(datetime.now()))
 report.write.mode("append").saveAsTable(f"{lake.ml}.forecast_scores")
 display(report)
 print(f"Version {version} {'promoted' if promoted else 'kept aside'}: WAPE {result['wape']:.1%} vs {best_baseline:.1%}")

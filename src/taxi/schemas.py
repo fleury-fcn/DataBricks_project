@@ -39,3 +39,7 @@ CLEAN_NAMES: tuple[str, ...] = tuple(c.clean for c in TRIP_COLUMNS)
 
 # The fee did not exist before 2025, so it is the only column a file may legitimately lack.
 OPTIONAL_SOURCES: frozenset[str] = frozenset({"cbd_congestion_fee"})
+
+# Trip times are New York local times without a zone (TIMESTAMP_NTZ). A pipeline table must opt in to this
+# Delta feature, otherwise the first load fails with DELTA_FEATURES_REQUIRE_MANUAL_ENABLEMENT.
+LOCAL_TIME_FEATURE: dict[str, str] = {"delta.feature.timestampNtz": "supported"}

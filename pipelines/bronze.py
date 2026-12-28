@@ -9,6 +9,7 @@ from pyspark.sql import functions as F
 
 from taxi.bronze import TRIP_HINTS, ZONE_COLUMNS, trips_reader_options, with_provenance
 from taxi.config import Lakehouse
+from taxi.schemas import LOCAL_TIME_FEATURE
 
 lake = Lakehouse(spark.conf.get("taxi.catalog"))
 
@@ -16,7 +17,7 @@ lake = Lakehouse(spark.conf.get("taxi.catalog"))
 @dp.table(
     name=f"{lake.bronze}.trips_raw",
     comment="Yellow taxi trips exactly as published by the TLC, with the source file and the load time",
-    table_properties={"quality": "bronze"},
+    table_properties={"quality": "bronze"} | LOCAL_TIME_FEATURE,
     cluster_by=["source_month"],
 )
 @dp.expect("nothing_rescued", "_rescued_data IS NULL")

@@ -8,6 +8,7 @@ from pyspark import pipelines as dp
 
 from taxi import gold
 from taxi.config import Lakehouse
+from taxi.schemas import LOCAL_TIME_FEATURE
 
 lake = Lakehouse(spark.conf.get("taxi.catalog"))
 g, silver = lake.gold, lake.silver
@@ -43,7 +44,10 @@ VIEWS = {
 
 def declare(name: str, query: str, cluster_by: list[str], comment: str) -> None:
     @dp.materialized_view(
-        name=f"{g}.{name}", comment=comment, cluster_by=cluster_by, table_properties={"quality": "gold"}
+        name=f"{g}.{name}",
+        comment=comment,
+        cluster_by=cluster_by,
+        table_properties={"quality": "gold"} | LOCAL_TIME_FEATURE,
     )
     def view():
         return spark.sql(query)

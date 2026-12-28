@@ -1,0 +1,1057 @@
+{
+  "datasets": [
+    {
+      "name": "totals",
+      "displayName": "totals",
+      "queryLines": [
+        "SELECT sum(trips) AS trips, sum(revenue) AS revenue, sum(revenue) / sum(trips) AS average_ticket,\n",
+        "       (SELECT 1 - (SELECT count(*) FROM silver.trips) / sum(n)\n",
+        "        FROM (SELECT DISTINCT source_month, bronze_rows AS n FROM gold.quality_by_month)) AS rejected_share\n",
+        "FROM gold.kpi_daily\n"
+      ]
+    },
+    {
+      "name": "monthly",
+      "displayName": "monthly",
+      "queryLines": [
+        "SELECT to_date(date_trunc('MONTH', pickup_date)) AS month, sum(trips) / count(*) AS trips_per_day\n",
+        "FROM gold.kpi_daily GROUP BY 1\n"
+      ]
+    },
+    {
+      "name": "top_zones",
+      "displayName": "top_zones",
+      "queryLines": [
+        "SELECT z.zone_name, sum(d.trips) AS trips FROM gold.demand_zone_hour d\n",
+        "JOIN gold.dim_zone z ON z.zone_id = d.pickup_zone_id GROUP BY z.zone_name ORDER BY trips DESC LIMIT 10\n"
+      ]
+    },
+    {
+      "name": "week",
+      "displayName": "week",
+      "queryLines": [
+        "SELECT concat(c.iso_weekday, ' ', left(c.weekday_name, 3)) AS weekday, d.pickup_hour,\n",
+        "       sum(d.trips) / count(DISTINCT d.pickup_date) AS trips_per_hour\n",
+        "FROM gold.demand_zone_hour d JOIN gold.dim_date c ON c.date_key = d.pickup_date GROUP BY ALL\n"
+      ]
+    },
+    {
+      "name": "impact",
+      "displayName": "impact",
+      "queryLines": [
+        "SELECT make_date(year, month, 1) AS month,\n",
+        "       CASE WHEN touches_congestion_zone THEN 'Trips touching the zone' ELSE 'All other trips' END AS trip_group,\n",
+        "       trips_change, speed_change, ticket_change, median_speed_mph, median_speed_mph_year_before\n",
+        "FROM gold.congestion_impact\n"
+      ]
+    },
+    {
+      "name": "quality",
+      "displayName": "quality",
+      "queryLines": [
+        "SELECT to_date(source_month || '-01') AS month, rule, rejected_share FROM gold.quality_by_month\n"
+      ]
+    },
+    {
+      "name": "forecast",
+      "displayName": "forecast",
+      "queryLines": [
+        "SELECT p.day, s.series, sum(CASE s.series WHEN 'Observed' THEN f.trips ELSE p.predicted_trips END) AS trips\n",
+        "FROM ml.predictions_zone_hour p JOIN ml.features_zone_hour f USING (pickup_zone_id, day, hour)\n",
+        "CROSS JOIN (VALUES ('Observed'), ('Forecast')) AS s(series)\n",
+        "WHERE f.trips IS NOT NULL GROUP BY ALL\n"
+      ]
+    },
+    {
+      "name": "scores",
+      "displayName": "scores",
+      "queryLines": [
+        "SELECT CASE forecast WHEN 'model' THEN 'Our model' WHEN 'same_hour_last_week' THEN 'Same hour last week'\n",
+        "       ELSE 'Average of the last 4 weeks' END AS forecast, wape\n",
+        "FROM ml.forecast_scores WHERE scored_at = (SELECT max(scored_at) FROM ml.forecast_scores)\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "overview",
+      "displayName": "Demand",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "t1",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# New York yellow taxis\n",
+                "Valid trips only. Source: NYC Taxi & Limousine Commission.\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_trips",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "totals",
+                  "fields": [
+                    {
+                      "name": "trips",
+                      "expression": "`trips`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "trips",
+                  "displayName": "Trips",
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Trips"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_revenue",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "totals",
+                  "fields": [
+                    {
+                      "name": "revenue",
+                      "expression": "`revenue`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "revenue",
+                  "displayName": "Revenue",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "abbreviation": "compact"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Revenue"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_average_ticket",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "totals",
+                  "fields": [
+                    {
+                      "name": "average_ticket",
+                      "expression": "`average_ticket`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "average_ticket",
+                  "displayName": "Average ticket",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "decimalPlaces": {
+                      "type": "fixed",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average ticket"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_rejected_share",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "totals",
+                  "fields": [
+                    {
+                      "name": "rejected_share",
+                      "expression": "`rejected_share`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "rejected_share",
+                  "displayName": "Source rows rejected",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "fixed",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Source rows rejected"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "monthly_trips",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "monthly",
+                  "fields": [
+                    {
+                      "name": "month",
+                      "expression": "`month`"
+                    },
+                    {
+                      "name": "trips_per_day",
+                      "expression": "`trips_per_day`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "month",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "axis": {
+                    "title": "Month"
+                  }
+                },
+                "y": {
+                  "fieldName": "trips_per_day",
+                  "displayName": "Trips per day",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "axis": {
+                    "title": "Trips per day"
+                  },
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Trips per day, by month"
+              },
+              "mark": {
+                "colors": [
+                  "#257de0"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "top_zones",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "top_zones",
+                  "fields": [
+                    {
+                      "name": "zone_name",
+                      "expression": "`zone_name`"
+                    },
+                    {
+                      "name": "trips",
+                      "expression": "`trips`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "trips",
+                  "displayName": "Trips",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "axis": {
+                    "title": "Trips"
+                  },
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "zone_name",
+                  "displayName": "Pickup zone",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "axis": {
+                    "title": "Pickup zone"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "The ten busiest pickup zones"
+              },
+              "mark": {
+                "colors": [
+                  "#257de0"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "week",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "week",
+                  "fields": [
+                    {
+                      "name": "pickup_hour",
+                      "expression": "`pickup_hour`"
+                    },
+                    {
+                      "name": "weekday",
+                      "expression": "`weekday`"
+                    },
+                    {
+                      "name": "trips_per_hour",
+                      "expression": "`trips_per_hour`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "heatmap",
+              "encodings": {
+                "x": {
+                  "fieldName": "pickup_hour",
+                  "displayName": "Hour of pickup",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "axis": {
+                    "title": "Hour of pickup"
+                  }
+                },
+                "y": {
+                  "fieldName": "weekday",
+                  "displayName": "Day",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "axis": {
+                    "title": "Day"
+                  }
+                },
+                "color": {
+                  "fieldName": "trips_per_hour",
+                  "displayName": "Trips per hour",
+                  "scale": {
+                    "type": "quantitative",
+                    "colorRamp": {
+                      "mode": "scheme",
+                      "scheme": "blues"
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "When people take a taxi"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 12,
+            "height": 6
+          }
+        }
+      ]
+    },
+    {
+      "name": "congestion",
+      "displayName": "Congestion charge",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "t2",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# What changed after 5 January 2025\n",
+                "Each month is compared with the same month one year before. Trips that never touch the zone show what changed everywhere. This is a comparison, not a proof of cause.\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "impact_trips_change",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "impact",
+                  "fields": [
+                    {
+                      "name": "month",
+                      "expression": "`month`"
+                    },
+                    {
+                      "name": "trips_change",
+                      "expression": "`trips_change`"
+                    },
+                    {
+                      "name": "trip_group",
+                      "expression": "`trip_group`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "month",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "axis": {
+                    "title": "Month"
+                  }
+                },
+                "y": {
+                  "fieldName": "trips_change",
+                  "displayName": "Change over one year",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "axis": {
+                    "title": "Change over one year"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "fixed",
+                      "places": 1
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "trip_group",
+                  "displayName": " ",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Trips touching the zone",
+                        "color": "#257de0"
+                      },
+                      {
+                        "value": "All other trips",
+                        "color": "#f47230"
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Trips per day"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 12,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "impact_speed_change",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "impact",
+                  "fields": [
+                    {
+                      "name": "month",
+                      "expression": "`month`"
+                    },
+                    {
+                      "name": "speed_change",
+                      "expression": "`speed_change`"
+                    },
+                    {
+                      "name": "trip_group",
+                      "expression": "`trip_group`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "month",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "axis": {
+                    "title": "Month"
+                  }
+                },
+                "y": {
+                  "fieldName": "speed_change",
+                  "displayName": "Change over one year",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "axis": {
+                    "title": "Change over one year"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "fixed",
+                      "places": 1
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "trip_group",
+                  "displayName": " ",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Trips touching the zone",
+                        "color": "#257de0"
+                      },
+                      {
+                        "value": "All other trips",
+                        "color": "#f47230"
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Median speed"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "impact_ticket_change",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "impact",
+                  "fields": [
+                    {
+                      "name": "month",
+                      "expression": "`month`"
+                    },
+                    {
+                      "name": "ticket_change",
+                      "expression": "`ticket_change`"
+                    },
+                    {
+                      "name": "trip_group",
+                      "expression": "`trip_group`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "month",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "axis": {
+                    "title": "Month"
+                  }
+                },
+                "y": {
+                  "fieldName": "ticket_change",
+                  "displayName": "Change over one year",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "axis": {
+                    "title": "Change over one year"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "fixed",
+                      "places": 1
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "trip_group",
+                  "displayName": " ",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Trips touching the zone",
+                        "color": "#257de0"
+                      },
+                      {
+                        "value": "All other trips",
+                        "color": "#f47230"
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Median amount paid",
+                "showDescription": true,
+                "description": "Includes the charge itself, 0.75 USD per trip"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 8,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ]
+    },
+    {
+      "name": "trust",
+      "displayName": "Quality and forecast",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "quality",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "quality",
+                  "fields": [
+                    {
+                      "name": "month",
+                      "expression": "`month`"
+                    },
+                    {
+                      "name": "rule",
+                      "expression": "`rule`"
+                    },
+                    {
+                      "name": "rejected_share",
+                      "expression": "`rejected_share`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "month",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "axis": {
+                    "title": "Month"
+                  }
+                },
+                "y": {
+                  "fieldName": "rejected_share",
+                  "displayName": "Share of source rows",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "axis": {
+                    "title": "Share of source rows"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "fixed",
+                      "places": 1
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "rule",
+                  "displayName": "Broken rule",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Rows sent to quarantine, by broken rule"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "forecast",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "forecast",
+                  "fields": [
+                    {
+                      "name": "day",
+                      "expression": "`day`"
+                    },
+                    {
+                      "name": "series",
+                      "expression": "`series`"
+                    },
+                    {
+                      "name": "trips",
+                      "expression": "`trips`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "day",
+                  "displayName": "Day",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "axis": {
+                    "title": "Day"
+                  }
+                },
+                "y": {
+                  "fieldName": "trips",
+                  "displayName": "Trips",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "axis": {
+                    "title": "Trips"
+                  },
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "series",
+                  "displayName": " ",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Observed",
+                        "color": "#257de0"
+                      },
+                      {
+                        "value": "Forecast",
+                        "color": "#f47230"
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Day-ahead forecast on days the model never saw",
+                "showDescription": true,
+                "description": "Total of the 50 busiest zones"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 8,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "scores",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "scores",
+                  "fields": [
+                    {
+                      "name": "forecast",
+                      "expression": "`forecast`"
+                    },
+                    {
+                      "name": "wape",
+                      "expression": "`wape`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "wape",
+                  "displayName": "Total error / total demand",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "axis": {
+                    "title": "Total error / total demand"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "fixed",
+                      "places": 1
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "forecast",
+                  "displayName": " ",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x"
+                    }
+                  },
+                  "axis": {
+                    "title": " "
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Forecast error (lower is better)"
+              },
+              "mark": {
+                "colors": [
+                  "#257de0"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 6,
+            "width": 4,
+            "height": 6
+          }
+        }
+      ]
+    }
+  ]
+}
