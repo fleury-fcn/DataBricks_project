@@ -10,7 +10,7 @@ on:
 concurrency: deploy-prod
 
 permissions:
-  id-token: write # lets GitHub prove its identity to Databricks, so no token is stored
+  id-token: write # lets GitHub prove its identity to Azure, so no token is stored
   contents: read
 
 jobs:
@@ -19,9 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     environment: prod
     env:
-      DATABRICKS_AUTH_TYPE: github-oidc
+      DATABRICKS_AUTH_TYPE: github-oidc-azure # GitHub's token is exchanged for a Microsoft Entra token
       DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
-      DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
       BUNDLE_VAR_alert_email: ${{ secrets.ALERT_EMAIL }} # a secret only so that public logs hide it
     steps:
       - uses: actions/checkout@v4

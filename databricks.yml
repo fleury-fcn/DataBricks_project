@@ -47,7 +47,7 @@ targets:
       months: "2024-01:2026-10"
       test_start: auto
       test_end: auto
-      deployer: ef6d6152-a846-4737-8bfc-2031b516e8bf
+      deployer: 80f03f43-fd1c-474a-aee5-36369683ca53
     # The identity used by GitHub Actions may change these resources and their folder, and nothing else.
     # It is not a workspace administrator.
     permissions:
