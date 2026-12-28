@@ -24,6 +24,7 @@ jobs:
       ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
       ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
       BUNDLE_VAR_alert_email: ${{ secrets.ALERT_EMAIL }} # a secret only so that public logs hide it
+      BUNDLE_VAR_owner: ${{ secrets.ALERT_EMAIL }}
     steps:
       - uses: actions/checkout@v4
       - uses: databricks/setup-cli@29d6ef6fff8633171b332ddf59dcf0989cb3c42f # v1.33.0

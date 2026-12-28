@@ -42,6 +42,11 @@ done, once, by an administrator of the workspace who can also register applicati
 
    ```bash
    databricks service-principals create --application-id <APPLICATION_ID> --display-name github-deploy-taxi --active
+   # the right to enter the workspace: without it, every call is refused
+   databricks service-principals patch <NUMERIC_ID> --json '{
+     "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+     "Operations": [{"op": "add", "path": "entitlements",
+                     "value": [{"value": "workspace-access"}, {"value": "databricks-sql-access"}]}]}'
    databricks bundle deploy -t prod           # CAN_MANAGE on the resources and the folder of this bundle
    databricks bundle run -t prod governance   # read access to Gold
    ```
