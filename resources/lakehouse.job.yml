@@ -43,12 +43,7 @@ resources:
             right: "true"
         - task_key: compare_with_lab
           depends_on:
-            - task_key: metric_view
-          depends_on:
-            - task_key: checks
-          notebook_task:
-            notebook_path: ../notebooks/08_metric_view.py
-        - task_key: is_lab_enabled
+            - task_key: is_lab_enabled
               outcome: "true"
           notebook_task:
             notebook_path: ../notebooks/09_compare_lab_and_pipeline.py
