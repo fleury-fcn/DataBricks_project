@@ -1,0 +1,40 @@
+"""Catches the mistakes that would otherwise appear only at deployment time."""
+
+from pathlib import Path
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).parent.parent
+RESOURCES = sorted((ROOT / "resources").glob("*.yml"))
+
+
+def notebook_tasks():
+    for file in RESOURCES:
+        for job in yaml.safe_load(file.read_text())["resources"].get("jobs", {}).values():
+            for task in job["tasks"]:
+                if "notebook_task" in task:
+                    yield pytest.param(task["notebook_task"]["notebook_path"], id=task["task_key"])
+
+
+@pytest.mark.parametrize("file", RESOURCES, ids=lambda f: f.name)
+def test_resource_files_are_valid_yaml(file):
+    assert "resources" in yaml.safe_load(file.read_text())
+
+
+@pytest.mark.parametrize("path", notebook_tasks())
+def test_every_task_points_to_an_existing_notebook(path):
+    assert (ROOT / "resources" / path).resolve().is_file()
+
+
+def test_task_dependencies_exist():
+    for file in RESOURCES:
+        for job in yaml.safe_load(file.read_text())["resources"].get("jobs", {}).values():
+            keys = {t["task_key"] for t in job["tasks"]}
+            for task in job["tasks"]:
+                assert {d["task_key"] for d in task.get("depends_on", [])} <= keys
+
+
+def test_resource_keys_are_unique_across_types():
+    keys = [k for f in RESOURCES for kind in yaml.safe_load(f.read_text())["resources"].values() for k in kind]
+    assert len(keys) == len(set(keys))

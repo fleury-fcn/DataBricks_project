@@ -1,0 +1,31 @@
+resources:
+  jobs:
+    ingest:
+      name: taxi-ingest
+      description: Steps 2 and 3. Creates what is missing, then downloads the months that are not there yet.
+      # The TLC publishes a month about two months later. Paused automatically in dev.
+      schedule:
+        quartz_cron_expression: "0 17 6 5 * ?"
+        timezone_id: Europe/Paris
+      max_concurrent_runs: 1
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: months
+          default: ${var.months}
+        - name: with_lab
+          default: ${var.with_lab}
+      email_notifications:
+        on_failure:
+          - ${var.alert_email}
+      tasks:
+        - task_key: setup
+          notebook_task:
+            notebook_path: ../notebooks/02_setup.py
+        - task_key: download
+          depends_on:
+            - task_key: setup
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          notebook_task:
+            notebook_path: ../notebooks/03_download.py

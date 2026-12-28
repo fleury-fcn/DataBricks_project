@@ -1,0 +1,56 @@
+resources:
+  genie_spaces:
+    taxi_assistant:
+      title: New York taxis (${bundle.target})
+      description: Ask questions about demand, revenue and the congestion charge in plain words.
+      warehouse_id: ${resources.sql_warehouses.taxi.id}
+      # Genie only sees Gold. Lists must stay sorted by identifier or by id, otherwise the API refuses them.
+      serialized_space:
+        version: 2
+        config:
+          sample_questions:
+            - id: "10000000000000000000000000000001"
+              question: ["Which ten pickup zones had the most trips?"]
+            - id: "10000000000000000000000000000002"
+              question: ["How did trips touching the congestion zone change one year after the charge started?"]
+            - id: "10000000000000000000000000000003"
+              question: ["At what hour is the average ticket the highest?"]
+        data_sources:
+          tables:
+            - identifier: ${var.catalog}.gold.congestion_impact
+            - identifier: ${var.catalog}.gold.demand_zone_hour
+            - identifier: ${var.catalog}.gold.dim_date
+            - identifier: ${var.catalog}.gold.dim_zone
+            - identifier: ${var.catalog}.gold.kpi_daily
+            - identifier: ${var.catalog}.gold.quality_by_month
+          metric_views:
+            - identifier: ${var.catalog}.gold.taxi_metrics
+        instructions:
+          text_instructions:
+            - id: "20000000000000000000000000000001"
+              content:
+                - "Prefer the metric view taxi_metrics for trips, revenue, average ticket and tip rate. "
+                - "Amounts are in US dollars. Tips paid in cash are not recorded, so tip rates cover card payments only. "
+                - "The congestion charge started on 5 January 2025. Use congestion_impact to compare one year with the one before, "
+                - "and say that this is a comparison, not a proof of cause. "
+                - "Zone 264 means the location is unknown."
+          example_question_sqls:
+            - id: "30000000000000000000000000000001"
+              question: ["Which ten pickup zones had the most trips?"]
+              sql:
+                - "SELECT pickup_borough, pickup_zone_name, MEASURE(trips) AS trips\n"
+                - "FROM ${var.catalog}.gold.taxi_metrics GROUP BY ALL ORDER BY trips DESC LIMIT 10"
+            - id: "30000000000000000000000000000002"
+              question: ["How did trips touching the congestion zone change one year after the charge started?"]
+              sql:
+                - "SELECT year, month, touches_congestion_zone, trips_per_day, trips_per_day_year_before, trips_change\n"
+                - "FROM ${var.catalog}.gold.congestion_impact WHERE year = 2025 ORDER BY month, touches_congestion_zone"
+        benchmarks:
+          questions:
+            - id: "40000000000000000000000000000001"
+              question: ["What is the average ticket in Manhattan?"]
+              answer:
+                - format: SQL
+                  content:
+                    - "SELECT MEASURE(average_ticket) AS average_ticket FROM ${var.catalog}.gold.taxi_metrics\n"
+                    - "WHERE pickup_borough = 'Manhattan'"

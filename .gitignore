@@ -1,0 +1,25 @@
+# Local environments and caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Databricks bundle state
+.databricks/
+
+# Spark local artefacts
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Never commit data or secrets
+*.parquet
+*.csv
+!tests/data/*.csv
+!data/simulated/*.csv
+!data/reference/*.csv
+.env
+*.pem
+*.key
