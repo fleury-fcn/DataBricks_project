@@ -2,6 +2,7 @@ from datetime import date, timedelta
 
 import pytest
 
+from taxi import forecast
 from taxi.forecast import FEATURES, busiest_zones_sql, features_sql, scores
 
 START = date(2024, 1, 1)
@@ -53,3 +54,13 @@ def test_scores():
 def test_the_selection_used_for_predictions_has_no_duplicate_column():
     columns = ["pickup_zone_id", "day", *FEATURES]
     assert len(columns) == len(set(columns)) and "hour" in columns
+
+
+def test_automatic_period_is_the_last_two_months():
+    # Called through the module: pytest would collect a function named test_* as a test.
+    assert forecast.test_period(date(2026, 10, 31)) == ("2026-09-01", "2026-10-31")
+    assert forecast.test_period(date(2027, 1, 31)) == ("2026-12-01", "2027-01-31")
+
+
+def test_a_period_given_by_hand_is_respected():
+    assert forecast.test_period(date(2025, 1, 31), "2024-03-04", "2024-03-31") == ("2024-03-04", "2024-03-31")

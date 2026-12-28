@@ -13,8 +13,12 @@ Une chaîne de données a un ordre, des échecs et des horaires. Personne ne doi
 
 Le second ne connaît pas le premier. On peut déposer un fichier à la main, et tout suit.
 
-**Les tâches de `taxi-lakehouse`** : rafraîchir le pipeline, contrôler, publier la metric view, puis comparer
-avec le lab si l'environnement est dev (tâche conditionnelle).
+**Les tâches de `taxi-lakehouse`** : rafraîchir le pipeline, contrôler, publier la metric view, refaire la
+prévision (un job appelle un autre job), rafraîchir le tableau de bord. En dev seulement, une tâche conditionnelle
+compare avec le lab.
+
+**Penser au dernier mètre.** Un tableau de bord garde ses réponses en mémoire. Les tables étaient à jour, mais
+deux graphiques montraient encore les anciens chiffres. La tâche `refresh_dashboard` règle ce problème.
 
 **Les contrôles sont une barrière.** Si un contrôle échoue, la suite ne s'exécute pas et un courriel part.
 

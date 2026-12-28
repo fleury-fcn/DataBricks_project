@@ -9,10 +9,10 @@ echo "1. Catalog objects and source files"
 databricks bundle deploy -t "$target" --select 'jobs.ingest'
 databricks bundle run -t "$target" ingest
 
-echo "2. Pipeline, checks and metric view"
-databricks bundle deploy -t "$target" --select 'pipelines.medallion,jobs.lakehouse'
+echo "2. Pipeline, checks, metric view, forecast and dashboard"
+databricks bundle deploy -t "$target" \
+  --select 'pipelines.*,sql_warehouses.*,experiments.*,dashboards.*,jobs.forecast,jobs.lakehouse'
 databricks bundle run -t "$target" lakehouse
 
-echo "3. Everything else"
+echo "3. Genie, alert and the other jobs"
 databricks bundle deploy -t "$target"
-echo "Done. Next: databricks bundle run -t $target forecast"
