@@ -61,6 +61,14 @@ class Lakehouse:
         return f"/Volumes/{self.catalog}/landing/raw_files"
 
     @property
+    def congestion_zones_file(self) -> str:
+        return f"{self.landing}/reference/congestion_zones.csv"
+
+    @property
+    def simulated_zone_changes(self) -> str:
+        return f"{self.landing}/simulated/"
+
+    @property
     def checkpoints(self) -> str:
         return f"/Volumes/{self.catalog}/landing/checkpoints"
 

@@ -8,10 +8,12 @@
 
 dbutils.widgets.text("catalog", "taxi_dev")
 dbutils.widgets.text("months", "2024-01:2024-03,2025-01")
+dbutils.widgets.dropdown("with_lab", "true", ["true", "false"])
 
 # COMMAND ----------
 
 import os
+import shutil
 import sys
 
 sys.path.append(os.path.abspath("../src"))
@@ -37,6 +39,21 @@ results = [fetch_zones(session, lake.landing)]
 for month in months:
     results.append(fetch_trips(session, lake.landing, month))
     print(month, results[-1].status, f"{results[-1].size_bytes / 1e6:.1f} MB", results[-1].row_count)
+
+# COMMAND ----------
+
+# Small files that are versioned with the code: the official list of congestion zones and, for the lab
+# only, three simulated zone corrections.
+references = {"../data/reference/congestion_zones.csv": lake.congestion_zones_file}
+if dbutils.widgets.get("with_lab") == "true":
+    references["../data/simulated/zone_changes_simule.csv"] = f"{lake.simulated_zone_changes}zone_changes_simule.csv"
+for source, target in references.items():
+    with open(source, "rb") as file:
+        content = file.read()
+    if not os.path.exists(target) or open(target, "rb").read() != content:
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        shutil.copyfile(source, target)
+        print("copied", target)
 
 # COMMAND ----------
 
