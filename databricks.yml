@@ -56,6 +56,8 @@ targets:
     permissions:
       - level: CAN_MANAGE
         service_principal_name: ${var.deployer}
+      - level: CAN_MANAGE
+        user_name: ${var.owner}
     # Without an explicit owner, a deployment tries to make the deployer the owner. Only administrators may do that.
     resources:
       jobs:
