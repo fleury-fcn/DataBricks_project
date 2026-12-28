@@ -2,7 +2,7 @@ resources:
   jobs:
     governance:
       name: taxi-governance
-      description: Step 13. Applies the rights and proves them. Run it after a change of groups or schemas.
+      description: Step 13. Applies the rights and proves them. Run it after a change of groups, schemas or deployment identity.
       parameters:
         - name: catalog
           default: ${var.catalog}

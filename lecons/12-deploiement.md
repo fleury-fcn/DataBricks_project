@@ -24,8 +24,8 @@ mois à charger, période de test du modèle.
 2. `ci.yml` vérifie le style, puis lance les tests, Delta compris.
 3. La fusion dans `main` déclenche `deploy.yml`, qui déploie en prod.
 
-**Sans mot de passe.** GitHub prouve son identité à Databricks avec un jeton signé qui dure quelques minutes
-(OIDC). Aucun secret n'est enregistré, donc aucun ne peut fuiter. La mise en place, à faire une fois, est dans
+**Sans mot de passe.** GitHub prouve son identité à Azure avec un jeton signé qui dure quelques minutes (OIDC),
+et Azure ouvre la porte de Databricks. Aucun secret n'est enregistré, donc aucun ne peut fuiter. La mise en place, à faire une fois, est dans
 `docs/deployment.md`.
 
 ## Commandes utiles
@@ -41,11 +41,18 @@ databricks bundle run -t dev lakehouse # lancer un job
 
 - Une indentation cassée dans un fichier de job. Le bundle entier refusait de se charger.
 - Une option qui n'accepte plus les virgules : `--full-refresh 'table1 table2'`, avec un espace.
-
 - Le tout premier déploiement de prod a échoué à moitié : le pipeline voulait un catalogue qui n'existait pas
   encore, et Genie refusait des tables absentes. D'où `scripts/first_deployment.sh`, qui respecte l'ordre.
 - Le bundle a prévenu que `/Workspace/Shared` est modifiable par tous. Le code de production a maintenant son
   propre dossier.
+
+- La console du compte Databricks refuse les comptes Microsoft personnels, comme une adresse Gmail. La confiance
+  envers GitHub passe donc par une inscription d'application dans Azure.
+- Premier déploiement automatique : refusé, car l'identité n'avait pas le droit d'entrer dans l'espace de travail
+  (`workspace-access`). Prouver qui on est et avoir le droit d'agir sont deux choses différentes.
+- Deuxième essai : l'outil voulait donner la propriété des jobs à l'identité qui déploie, ce que seul un
+  administrateur peut faire. La solution facile était de la rendre administratrice. La bonne est d'écrire le
+  propriétaire dans `databricks.yml`.
 
 Le premier cas est maintenant attrapé par `tests/test_bundle.py`, en une fraction de seconde.
 
@@ -60,3 +67,4 @@ Le premier cas est maintenant attrapé par `tests/test_bundle.py`, en une fracti
 - Pourquoi ne pas modifier un job directement dans l'interface de production ?
 - Qu'apporte OIDC par rapport à un jeton enregistré dans GitHub ?
 - Comment revenir en arrière après un mauvais déploiement ?
+- Pourquoi l'identité qui déploie ne doit-elle pas être administratrice ?
