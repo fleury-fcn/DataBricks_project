@@ -14,7 +14,7 @@ de réécrire le code, c'est que le code n'était pas prêt.
 
 | Question | Réponse ici |
 | --- | --- |
-| Comment sait-on que ça marche ? | Huit contrôles par mois, alerte de fraîcheur |
+| Comment sait-on que ça marche ? | Neuf contrôles par mois, alerte de fraîcheur |
 | Qui est prévenu ? | L'adresse `alert_email` du bundle |
 | Comment répare-t-on ? | Repair run, ou reconstruction depuis Bronze |
 | Combien ça coûte ? | `system.billing.usage`, ou le portail Azure |
@@ -25,6 +25,13 @@ lorsqu'il y a du travail. Aucun modèle n'est servi en continu.
 ## Les résultats
 
 @@PROD@@
+
+## Ce qui a vraiment mal tourné ici
+
+Après la correction de la règle sur le fournisseur 7, Silver a été reconstruite, mais pas Gold : la commande ne
+rafraîchit que les tables qu'on lui nomme. Les deux couches ne disaient plus la même chose. Les contrôles ont
+arrêté le job, avec 46 échecs sur 306. Sans eux, le tableau de bord aurait affiché d'anciens chiffres, et tout
+aurait semblé normal.
 
 ## Présenter le projet
 

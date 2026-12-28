@@ -57,7 +57,11 @@ Silver keeps the rows accepted by the old rules. Rebuild it from Bronze:
 
 ```bash
 databricks bundle run -t prod medallion --full-refresh 'taxi_prod.silver.trips taxi_prod.silver.trips_quarantine'
+databricks bundle run -t prod lakehouse
 ```
+
+Do not stop after the first command: it rebuilds only the tables it names, and Gold still shows the old rows.
+We made that mistake, and the checks stopped the job with 46 failures out of 306.
 
 ## Going back
 
