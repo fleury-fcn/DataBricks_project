@@ -1,0 +1,10 @@
+resources:
+  dashboards:
+    taxi_dashboard:
+      display_name: New York taxis (${bundle.target})
+      file_path: ../dashboards/taxi.lvdash.json
+      warehouse_id: ${resources.sql_warehouses.taxi.id}
+      dataset_catalog: ${var.catalog}
+      dataset_schema: gold
+      # Readers use their own rights, so the rules of step 13 also apply to the dashboard.
+      embed_credentials: false
