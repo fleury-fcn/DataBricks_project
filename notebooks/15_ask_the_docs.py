@@ -11,7 +11,7 @@
 # COMMAND ----------
 
 dbutils.widgets.text("catalog", "taxi_dev")
-dbutils.widgets.text("embedding_model", "databricks-gte-large-en")
+dbutils.widgets.text("embedding_model", "databricks-qwen3-embedding-0-6b")
 dbutils.widgets.text("chat_model", "databricks-meta-llama-3-3-70b-instruct")
 
 # COMMAND ----------
@@ -31,6 +31,7 @@ PASSAGES = f"{lake.ml}.doc_passages"
 
 # COMMAND ----------
 
+# The documents are in English and in French, so the embedding model must handle several languages.
 passages = []
 for path in sorted(glob.glob("../docs/*.md") + glob.glob("../lecons/*.md")):
     with open(path, encoding="utf-8") as file:
