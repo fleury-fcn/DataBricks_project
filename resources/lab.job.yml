@@ -6,6 +6,8 @@ resources:
       parameters:
         - name: catalog
           default: ${var.catalog}
+        - name: rebuild
+          default: "false"
       tasks:
         - task_key: explore
           notebook_task:

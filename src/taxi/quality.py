@@ -12,6 +12,8 @@ QUARANTINE_RULES: dict[str, str] = {
     "pickup_in_file_month": "date_format(pickup_at, 'yyyy-MM') = source_month",
     "positive_distance": "trip_distance_mi > 0",
     "non_negative_total": "total_amount >= 0",
+    "plausible_duration": "trip_duration_min <= 180",
+    "plausible_speed": "trip_distance_mi <= 80 * trip_duration_min / 60",
 }
 
 # Rows that break one of these are kept, and only counted.

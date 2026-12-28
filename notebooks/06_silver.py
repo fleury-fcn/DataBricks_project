@@ -7,6 +7,7 @@
 # COMMAND ----------
 
 dbutils.widgets.text("catalog", "taxi_dev")
+dbutils.widgets.dropdown("rebuild", "false", ["true", "false"])
 
 # COMMAND ----------
 
@@ -23,6 +24,14 @@ from taxi.transform import clean_trips, flag_trips, quarantined_trips, valid_tri
 from taxi.zones import clean_zones, close_and_open_versions
 
 lake = Lakehouse(dbutils.widgets.get("catalog"), lab=True)
+
+# COMMAND ----------
+
+# MERGE only adds rows. After a change of rules, the tables must be rebuilt from Bronze, which is the
+# reason why Bronze keeps everything.
+if dbutils.widgets.get("rebuild") == "true":
+    for table in ("trips", "trips_quarantine"):
+        spark.sql(f"DROP TABLE IF EXISTS {lake.silver}.{table}")
 
 # COMMAND ----------
 

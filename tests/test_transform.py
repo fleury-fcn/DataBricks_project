@@ -54,6 +54,8 @@ def test_a_good_trip_goes_through_unchanged(spark):
         ({"tpep_pickup_datetime": datetime(2002, 12, 31, 23, 0)}, "pickup_in_file_month"),
         ({"trip_distance": 0.0}, "positive_distance"),
         ({"total_amount": -27.5}, "non_negative_total"),
+        ({"tpep_dropoff_datetime": datetime(2024, 1, 16, 7, 0)}, "plausible_duration"),
+        ({"trip_distance": 312722.3}, "plausible_speed"),
     ],
 )
 def test_each_rule_catches_its_own_defect(spark, change, rule):
@@ -63,7 +65,12 @@ def test_each_rule_catches_its_own_defect(spark, change, rule):
 
 def test_a_missing_value_is_never_valid(spark):
     flagged = flag_trips(clean_trips(bronze(spark, {"trip_distance": None})))
-    assert quarantined_trips(flagged).collect()[0].failed_rules == ["positive_distance"]
+    assert quarantined_trips(flagged).collect()[0].failed_rules == ["plausible_speed", "positive_distance"]
+
+
+def test_a_defect_breaks_only_its_own_rule(spark):
+    row = quarantined_trips(flag_trips(clean_trips(bronze(spark, {"total_amount": -27.5})))).collect()[0]
+    assert row.failed_rules == ["non_negative_total"]
 
 
 def test_no_row_is_lost_or_counted_twice(spark):
@@ -92,7 +99,7 @@ def test_an_unexpected_missing_column_stops_the_load(spark):
         clean_trips(bronze(spark, {}).drop("trip_distance"))
 
 
-def test_every_rule_uses_only_known_columns(spark):
-    columns = set(CLEAN_NAMES) | {"source_month"}
+def test_every_rule_uses_only_known_columns():
+    columns = set(CLEAN_NAMES) | {"source_month", "trip_duration_min"}
     for condition in QUARANTINE_RULES.values():
         assert any(name in condition for name in columns)
