@@ -12,6 +12,13 @@ variables:
   with_lab:
     description: Also build the hand-written version of the layers (steps 5 to 8)
     default: "false"
+  test_start:
+    description: First day of the period used to judge the forecast. The model never sees it
+  test_end:
+    description: Last day of that period
+  alert_email:
+    description: Who is told when a job fails
+    default: ${workspace.current_user.userName}
 
 targets:
   # Everyday work: a few months, nothing scheduled, resources prefixed with the user name.
@@ -22,6 +29,8 @@ targets:
       catalog: taxi_dev
       months: "2024-01:2024-03,2025-01"
       with_lab: "true"
+      test_start: "2024-03-04"
+      test_end: "2024-03-31"
 
   # Stable version: full history, monthly schedule.
   prod:
@@ -31,3 +40,5 @@ targets:
     variables:
       catalog: taxi_prod
       months: "2024-01:2026-10"
+      test_start: "2026-09-01"
+      test_end: "2026-10-31"

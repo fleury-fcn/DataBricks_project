@@ -1,0 +1,44 @@
+resources:
+  jobs:
+    lakehouse:
+      name: taxi-lakehouse
+      description: Steps 9 to 11 and 15. Refreshes every layer when a new file arrives, checks it, then forecasts.
+      # A new file in the volume starts the job. Paused automatically in dev.
+      trigger:
+        file_arrival:
+          url: /Volumes/${var.catalog}/landing/raw_files/trips/
+          min_time_between_triggers_seconds: 600
+          wait_after_last_change_seconds: 120
+      max_concurrent_runs: 1
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: max_quarantine_share
+          default: "0.10"
+      email_notifications:
+        on_failure:
+          - ${var.alert_email}
+      tasks:
+        - task_key: refresh_pipeline
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.lakehouse.id}
+        - task_key: checks
+          depends_on:
+            - task_key: refresh_pipeline
+          notebook_task:
+            notebook_path: ../notebooks/11_quality_checks.py
+            base_parameters:
+              layer_set: pipeline
+        - task_key: is_lab_enabled
+          depends_on:
+            - task_key: checks
+          condition_task:
+            left: ${var.with_lab}
+            op: EQUAL_TO
+            right: "true"
+        - task_key: compare_with_lab
+          depends_on:
+            - task_key: is_lab_enabled
+              outcome: "true"
+          notebook_task:
+            notebook_path: ../notebooks/09_compare_lab_and_pipeline.py

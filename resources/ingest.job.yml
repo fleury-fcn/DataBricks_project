@@ -1,8 +1,13 @@
 resources:
   jobs:
-    foundations:
-      name: taxi-foundations
-      description: Steps 2 and 3. Creates the catalog objects and downloads the source files.
+    ingest:
+      name: taxi-ingest
+      description: Steps 2 and 3. Creates what is missing, then downloads the months that are not there yet.
+      # The TLC publishes a month about two months later. Paused automatically in dev.
+      schedule:
+        quartz_cron_expression: "0 17 6 5 * ?"
+        timezone_id: Europe/Paris
+      max_concurrent_runs: 1
       parameters:
         - name: catalog
           default: ${var.catalog}
@@ -10,6 +15,9 @@ resources:
           default: ${var.months}
         - name: with_lab
           default: ${var.with_lab}
+      email_notifications:
+        on_failure:
+          - ${var.alert_email}
       tasks:
         - task_key: setup
           notebook_task:

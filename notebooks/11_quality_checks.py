@@ -8,6 +8,7 @@
 
 dbutils.widgets.text("catalog", "taxi_dev")
 dbutils.widgets.dropdown("layer_set", "pipeline", ["pipeline", "lab"])
+dbutils.widgets.text("max_quarantine_share", "0.10")
 
 # COMMAND ----------
 
@@ -27,7 +28,7 @@ lake = Lakehouse(dbutils.widgets.get("catalog"), lab=layer_set == "lab")
 
 # COMMAND ----------
 
-results = spark.sql(monthly_checks(lake)).select(
+results = spark.sql(monthly_checks(lake, float(dbutils.widgets.get("max_quarantine_share")))).select(
     F.lit(str(uuid.uuid4())).alias("run_id"),
     F.current_timestamp().alias("checked_at"),
     F.lit(layer_set).alias("layer_set"),

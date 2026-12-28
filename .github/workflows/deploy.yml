@@ -1,0 +1,30 @@
+name: Deploy
+
+# Runs after each merge into main. Skipped until the repository variable DATABRICKS_HOST exists: see
+# docs/deployment.md for the one-time setup.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency: deploy-prod
+
+permissions:
+  id-token: write # lets GitHub prove its identity to Databricks, so no token is stored
+  contents: read
+
+jobs:
+  prod:
+    if: vars.DATABRICKS_HOST != ''
+    runs-on: ubuntu-latest
+    environment: prod
+    env:
+      DATABRICKS_AUTH_TYPE: github-oidc
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+      BUNDLE_VAR_alert_email: ${{ vars.ALERT_EMAIL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+      - run: databricks bundle validate -t prod
+      - run: databricks bundle deploy -t prod

@@ -8,7 +8,7 @@ from taxi.config import Lakehouse
 MAX_QUARANTINE_SHARE = 0.10
 
 
-def monthly_checks(lake: Lakehouse) -> str:
+def monthly_checks(lake: Lakehouse, max_quarantine_share: float = MAX_QUARANTINE_SHARE) -> str:
     """One row per month and per check, with the observed and the expected value."""
     return f"""
 WITH source AS (
@@ -60,5 +60,5 @@ UNION ALL
 SELECT source_month, 'fact_revenue_equals_silver', abs(fact_revenue - silver_revenue) < 1,
        fact_revenue, silver_revenue, 'USD, 1 dollar of rounding allowed' FROM wide
 UNION ALL
-SELECT source_month, 'quarantine_share_is_usual', quarantine <= {MAX_QUARANTINE_SHARE} * bronze AND bronze > 0,
-       round(quarantine / nullif(bronze, 0), 4), {MAX_QUARANTINE_SHARE}, 'Share of rejected rows' FROM wide"""
+SELECT source_month, 'quarantine_share_is_usual', quarantine <= {max_quarantine_share} * bronze AND bronze > 0,
+       round(quarantine / nullif(bronze, 0), 4), {max_quarantine_share}, 'Share of rejected rows' FROM wide"""

@@ -1,0 +1,31 @@
+resources:
+  experiments:
+    demand:
+      name: /Shared/taxi-demand-forecast-${bundle.target}
+
+  jobs:
+    forecast:
+      name: taxi-forecast
+      description: Step 15. Trains the demand forecast, promotes it only if it beats the simple forecasts, predicts.
+      max_concurrent_runs: 1
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: test_start
+          default: ${var.test_start}
+        - name: test_end
+          default: ${var.test_end}
+        - name: experiment_id
+          default: ${resources.experiments.demand.id}
+      email_notifications:
+        on_failure:
+          - ${var.alert_email}
+      tasks:
+        - task_key: train
+          notebook_task:
+            notebook_path: ../notebooks/15_train_model.py
+        - task_key: predict
+          depends_on:
+            - task_key: train
+          notebook_task:
+            notebook_path: ../notebooks/15_batch_predict.py
