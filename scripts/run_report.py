@@ -1,6 +1,6 @@
 """Summarise the last run of a job: one line per task attempt, with the first lines of any error.
 
-Usage: python scripts/run_report.py taxi-lab
+Usage: python scripts/run_report.py taxi-lakehouse [dev|prod]
 """
 
 import json
@@ -17,10 +17,12 @@ def cli(*args: str) -> dict | list:
 
 
 def main() -> None:
-    wanted = sys.argv[1]
-    jobs = [j for j in cli("jobs", "list") if j["settings"]["name"].endswith(wanted)]
+    wanted, target = sys.argv[1], (sys.argv[2:] or ["dev"])[0]
+    # In dev, the bundle adds a prefix such as "[dev your_name] " to every name.
+    names = {j["settings"]["name"]: j for j in cli("jobs", "list")}
+    jobs = [j for n, j in names.items() if n.endswith(wanted) and (n == wanted) == (target == "prod")]
     if not jobs:
-        sys.exit(f"No job named {wanted}")
+        sys.exit(f"No {target} job named {wanted}")
     last = cli("jobs", "list-runs", "--job-id", str(jobs[0]["job_id"]), "--limit", "1")[0]
     run = cli("jobs", "get-run", str(last["run_id"]))
     state = run["state"]
