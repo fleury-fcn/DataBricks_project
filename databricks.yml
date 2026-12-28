@@ -19,6 +19,9 @@ variables:
   alert_email:
     description: Who is told when a job fails
     default: ${workspace.current_user.userName}
+  owner:
+    description: The person who owns production. Its jobs run with this person's rights, whoever deploys.
+    default: ${workspace.current_user.userName}
   deployer:
     description: Application ID of the service principal that deploys production from GitHub. Not a secret.
     default: ""
@@ -53,3 +56,18 @@ targets:
     permissions:
       - level: CAN_MANAGE
         service_principal_name: ${var.deployer}
+    # Without an explicit owner, a deployment tries to make the deployer the owner. Only administrators may do that.
+    resources:
+      jobs:
+        ingest: &owned
+          permissions:
+            - level: IS_OWNER
+              user_name: ${var.owner}
+        lakehouse: *owned
+        forecast: *owned
+        docs_assistant: *owned
+        governance: *owned
+      pipelines:
+        medallion: *owned
+      sql_warehouses:
+        taxi: *owned

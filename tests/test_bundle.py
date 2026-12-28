@@ -53,6 +53,16 @@ def test_the_lab_never_reaches_production():
     assert set(content["targets"]) == {"dev"}
 
 
+def test_every_production_job_names_its_owner():
+    """Otherwise the deployment from GitHub tries to change the owner, and fails."""
+    prod = yaml.safe_load((ROOT / "databricks.yml").read_text())["targets"]["prod"]["resources"]
+    shared = [f for f in RESOURCES if "resources" in yaml.safe_load(f.read_text())]
+    for kind in ("jobs", "pipelines", "sql_warehouses"):
+        declared = {key for f in shared for key in resources(f).get(kind, {})}
+        assert set(prod[kind]) == declared
+        assert all(r["permissions"][0]["level"] == "IS_OWNER" for r in prod[kind].values())
+
+
 def test_the_dashboard_file_matches_the_script_that_builds_it():
     import json
     import sys
