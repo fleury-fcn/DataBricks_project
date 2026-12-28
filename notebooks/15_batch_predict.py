@@ -35,6 +35,11 @@ mlflow.set_registry_uri("databricks-uc")
 
 # COMMAND ----------
 
+# Training promotes a model only when it beats the simple forecasts. With little history, there may be no
+# champion yet: this is a normal outcome, not a failure.
+if "champion" not in MlflowClient().get_registered_model(MODEL).aliases:
+    dbutils.notebook.exit("No champion yet: the simple forecasts are still better. Nothing to predict.")
+
 champion = MlflowClient().get_model_version_by_alias(MODEL, "champion")
 model = mlflow.sklearn.load_model(f"models:/{MODEL}@champion")
 
