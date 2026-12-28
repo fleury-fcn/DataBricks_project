@@ -13,9 +13,9 @@ variables:
     description: Also build the hand-written version of the layers (steps 5 to 8)
     default: "false"
   test_start:
-    description: First day of the period used to judge the forecast. The model never sees it
+    description: First day used to judge the forecast, never seen by the model. auto = last two months loaded
   test_end:
-    description: Last day of that period
+    description: Last day of that period. auto = last day loaded
   alert_email:
     description: Who is told when a job fails
     default: ${workspace.current_user.userName}
@@ -42,5 +42,5 @@ targets:
     variables:
       catalog: taxi_prod
       months: "2024-01:2026-10"
-      test_start: "2026-09-01"
-      test_end: "2026-10-31"
+      test_start: auto
+      test_end: auto

@@ -8,7 +8,6 @@ From any terminal where the Databricks CLI is signed in, including the web termi
 git clone https://github.com/fleury-fcn/DataBricks_project && cd DataBricks_project
 scripts/first_deployment.sh dev          # the first time only
 databricks bundle run -t dev lab         # hand-written layers, dev only
-databricks bundle run -t dev forecast    # model and predictions
 python scripts/create_groups.py          # once per account
 databricks bundle run -t dev governance  # rights
 ```
@@ -57,7 +56,11 @@ Silver keeps the rows accepted by the old rules. Rebuild it from Bronze:
 
 ```bash
 databricks bundle run -t prod medallion --full-refresh 'taxi_prod.silver.trips taxi_prod.silver.trips_quarantine'
+databricks bundle run -t prod lakehouse
 ```
+
+Do not stop after the first command: it rebuilds only the tables it names, and Gold still shows the old rows.
+We made that mistake, and the checks stopped the job with 46 failures out of 306.
 
 ## Going back
 

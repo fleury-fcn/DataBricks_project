@@ -1,0 +1,51 @@
+# Test report
+
+State on 28 December 2026. Three lists: what was run and passed, what was measured, what was not verified.
+
+## Run and passed
+
+| What | Where | Result |
+| --- | --- | --- |
+| Unit tests, Delta included | GitHub Actions, every pull request | 98 passed |
+| Download of 34 monthly files, then again | Production | 34 files the first time, 0 the second |
+| Schema change of January 2025 | Dev, by hand and with the pipeline | Column added, nothing rescued |
+| Hand-written layers against the pipeline | Dev, 12.6 million trips | 10 tables and the zone history identical |
+| End-to-end checks | Production, 34 months | 306 passed out of 306 (9 checks per month) |
+| Failure on purpose (rejection limit set to zero) | Dev | Only the 4 targeted checks out of 32 failed, the next tasks did not start |
+| Repair of that run | Dev | Failed tasks and the next ones restarted, the pipeline did not |
+| Rights | Dev and production | `taxi_analysts` can select from `gold` only, read in `information_schema` |
+| Row filter and column mask | Dev | A user outside `taxi_engineers` sees Manhattan only, without the tips |
+| Genie, "What is the average ticket in Manhattan?" | Dev | 22.87 USD, same as the control query |
+| Documentation assistant | Dev | 7 right answers out of 8, right source 8 times out of 8 |
+
+## Measured
+
+| Production, 34 months | Value |
+| --- | ---: |
+| Source rows | 127,837,815 (2.18 GB in 34 files) |
+| Valid trips | 122,675,354 |
+| Rows in quarantine | 5,162,459 (4.0 %) |
+| Duplicates removed | 2 |
+| Download | 1 min 33 s |
+| Load into Bronze | 1 min 04 s |
+| First full run of the pipeline | 7 min 45 s |
+| Refresh of the pipeline after the correction of Silver | 3 min 13 s |
+| Forecast error (WAPE), September and October 2026 | 14.7 %, against 17.7 % for the best simple forecast |
+
+122,675,354 + 5,162,459 + 2 = 127,837,815: every source row is accounted for.
+
+| Dev, 4 months | Value |
+| --- | ---: |
+| Liquid clustering on the zone, same query | 0.551 s, against 0.668 s on shuffled rows |
+| Forecast error with 5 weeks of history | 17.0 %, against 16.5 % for the simple forecast: not promoted |
+
+## Not verified
+
+- **Automatic deployment from GitHub.** The workflow is ready and skipped: it needs a service principal and a
+  trust policy, created by an account administrator. Production was deployed by hand from `main`.
+- **Rights with a second user.** They were read in the catalog, not tried by signing in as an analyst.
+- **Start on file arrival.** The trigger is active in production, but no new file has arrived since. The first
+  real test will be the publication of the next month.
+- **Freshness alert.** Deployed, not yet triggered.
+- **Cost.** The billing tables are closed to this user. The amounts must be read in the Azure portal.
+- **Power BI.** Not connected.

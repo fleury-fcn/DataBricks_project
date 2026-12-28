@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date, timedelta
+
 import numpy as np
 
 N_ZONES = 50
@@ -61,6 +63,14 @@ SELECT g.pickup_zone_id, g.day, g.hour, g.trips,
        (b7.trips + b14.trips + b21.trips + b28.trips) / 4 AS mean_4_weeks
 FROM wanted AS g
 {joins}"""
+
+
+def test_period(last_day: date, start: str = "auto", end: str = "auto") -> tuple[str, str]:
+    """Days used to judge the model. `auto` takes the month of the last day loaded and the one before it."""
+    if start == "auto":
+        previous_month = last_day.replace(day=1) - timedelta(days=1)
+        start = previous_month.replace(day=1).isoformat()
+    return start, last_day.isoformat() if end == "auto" else end
 
 
 def scores(actual, predicted) -> dict[str, float]:

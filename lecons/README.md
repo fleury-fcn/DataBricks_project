@@ -11,6 +11,8 @@ d'entretien.
 3. Vérifiez votre critère de fin : un chiffre, pas une impression.
 4. Comparez ensuite avec le code de ce dépôt.
 
+Le guide [Votre projet](votre-projet.md) propose des sujets et un ordre de marche.
+
 | Étape | Leçon | Code |
 | --- | --- | --- |
 | 1 et 2 | [Dépôt et socle](01-02-depot-et-socle.md) | `databricks.yml`, `notebooks/02_setup.py` |

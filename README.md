@@ -6,7 +6,13 @@ A complete data platform on Databricks, from raw public files to a dashboard, a 
 deployment. The question that drives it: **what changed for New York yellow taxis when the congestion charge
 started on 5 January 2025?**
 
-@@HEADLINE@@
+In 2025, trips touching the charging zone became faster in each of the 12 months, by 2.1 % on average, against
+0.9 % for all other trips. The gain did not last: from January to October 2026, both groups were slower than one
+year before. Demand rose in 2025 everywhere, but less in the zone (+14.5 %) than elsewhere (+23.7 %).
+
+![Trips per day compared with the same month one year before](docs/images/congestion-trips.png)
+
+These figures compare one year with the next. They do not prove that the charge is the cause.
 
 ## What it does
 
@@ -31,7 +37,23 @@ flowchart LR
 
 ## What we found
 
-@@FINDINGS@@
+Production holds 34 months, from January 2024 to October 2026: 127,837,815 source rows.
+
+- **A tiny share of bad rows can ruin an average.** In our four-month sample, 0.03 % of the rows raised the
+  average distance by 42 %. One of them claims 312,722 miles.
+- **One million real trips were almost lost.** One vendor never sends the dropoff time. A rule that looked
+  obvious rejected all its trips, and no indicator turned red. See [docs/quality-rules.md](docs/quality-rules.md).
+- **The forecast is wrong by 14.7 %** of the demand on two months it never saw. The best simple forecast is
+  wrong by 17.7 %. With only five weeks of history, the same model lost to the simple one, and was not used.
+
+| | 2025 against 2024 | | 2026 against 2025, January to October | |
+| --- | ---: | ---: | ---: | ---: |
+| | In the zone | Elsewhere | In the zone | Elsewhere |
+| Trips per day | +14.5 % | +23.7 % | −5.3 % | −3.8 % |
+| Median speed | +2.1 % | +0.9 % | −4.1 % | −3.3 % |
+| Median amount paid | +2.3 % | +1.5 % | +12.4 % | +8.7 % |
+
+"In the zone" means that the trip starts or ends in one of the 38 official zones.
 
 ## What is inside
 

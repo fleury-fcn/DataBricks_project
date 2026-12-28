@@ -14,7 +14,7 @@ de réécrire le code, c'est que le code n'était pas prêt.
 
 | Question | Réponse ici |
 | --- | --- |
-| Comment sait-on que ça marche ? | Huit contrôles par mois, alerte de fraîcheur |
+| Comment sait-on que ça marche ? | Neuf contrôles par mois, alerte de fraîcheur |
 | Qui est prévenu ? | L'adresse `alert_email` du bundle |
 | Comment répare-t-on ? | Repair run, ou reconstruction depuis Bronze |
 | Combien ça coûte ? | `system.billing.usage`, ou le portail Azure |
@@ -24,7 +24,25 @@ lorsqu'il y a du travail. Aucun modèle n'est servi en continu.
 
 ## Les résultats
 
-@@PROD@@
+| Mesure | Valeur |
+| --- | ---: |
+| Fichiers téléchargés | 34 (2,18 Go), en 1 min 33 |
+| Lignes chargées en Bronze | 127 837 815, en 1 min 04 |
+| Premier passage complet du pipeline | 7 min 45 |
+| Courses valides | 122 675 354 |
+| Lignes en quarantaine | 5 162 459, soit 4,0 % |
+| Doublons retirés | 2 |
+| Contrôles réussis | 306 sur 306 |
+| Seconde exécution du téléchargement | 0 nouveau fichier |
+
+122 675 354 + 5 162 459 + 2 = 127 837 815. Le compte est bon.
+
+## Ce qui a vraiment mal tourné ici
+
+Après la correction de la règle sur le fournisseur 7, Silver a été reconstruite, mais pas Gold : la commande ne
+rafraîchit que les tables qu'on lui nomme. Les deux couches ne disaient plus la même chose. Les contrôles ont
+arrêté le job, avec 46 échecs sur 306. Sans eux, le tableau de bord aurait affiché d'anciens chiffres, et tout
+aurait semblé normal.
 
 ## Présenter le projet
 

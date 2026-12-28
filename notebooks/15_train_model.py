@@ -36,15 +36,17 @@ from pyspark.sql import functions as F
 from sklearn.ensemble import HistGradientBoostingRegressor
 
 from taxi.config import Lakehouse
-from taxi.forecast import FEATURES, TARGET, busiest_zones_sql, features_sql, scores
+from taxi.forecast import FEATURES, TARGET, busiest_zones_sql, features_sql, scores, test_period
 
 lake = Lakehouse(dbutils.widgets.get("catalog"))
-test_start, test_end = dbutils.widgets.get("test_start"), dbutils.widgets.get("test_end")
 MODEL = f"{lake.ml}.demand_forecast"
 
 # COMMAND ----------
 
 demand = f"{lake.gold}.demand_zone_hour"
+last_day = spark.table(demand).agg(F.max("pickup_date")).first()[0]
+test_start, test_end = test_period(last_day, dbutils.widgets.get("test_start"), dbutils.widgets.get("test_end"))
+dbutils.jobs.taskValues.set("test_start", test_start)  # the next task predicts from this day on
 spark.sql(f"CREATE OR REPLACE TABLE {lake.ml}.forecast_zones AS {busiest_zones_sql(demand, test_start)}")
 spark.sql(f"""
 CREATE OR REPLACE TABLE {lake.ml}.features_zone_hour CLUSTER BY (day)

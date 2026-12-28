@@ -11,12 +11,6 @@ resources:
       parameters:
         - name: catalog
           default: ${var.catalog}
-        - name: test_start
-          default: ${var.test_start}
-        - name: test_end
-          default: ${var.test_end}
-        - name: experiment_id
-          default: ${resources.experiments.demand.id}
       email_notifications:
         on_failure:
           - ${var.alert_email}
@@ -24,11 +18,26 @@ resources:
         - task_key: train
           notebook_task:
             notebook_path: ../notebooks/15_train_model.py
+            # Given to this task only: a job parameter would also replace the test_start of the next one.
+            base_parameters:
+              test_start: ${var.test_start}
+              test_end: ${var.test_end}
+              experiment_id: ${resources.experiments.demand.id}
         - task_key: predict
           depends_on:
             - task_key: train
           notebook_task:
             notebook_path: ../notebooks/15_batch_predict.py
+            base_parameters:
+              test_start: "{{tasks.train.values.test_start}}"
+        # A dashboard keeps its answers in memory. Without this task, readers would see the figures of
+        # the previous month.
+        - task_key: refresh_dashboard
+          depends_on:
+            - task_key: predict
+          dashboard_task:
+            dashboard_id: ${resources.dashboards.taxi_dashboard.id}
+            warehouse_id: ${resources.sql_warehouses.taxi.id}
 
     docs_assistant:
       name: taxi-docs-assistant
