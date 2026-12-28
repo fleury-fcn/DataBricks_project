@@ -19,6 +19,9 @@ variables:
   alert_email:
     description: Who is told when a job fails
     default: ${workspace.current_user.userName}
+  deployer:
+    description: Application ID of the service principal that deploys production from GitHub. Not a secret.
+    default: ""
 
 targets:
   # Everyday work: a few months, nothing scheduled, resources prefixed with the user name.
@@ -44,3 +47,9 @@ targets:
       months: "2024-01:2026-10"
       test_start: auto
       test_end: auto
+      deployer: ef6d6152-a846-4737-8bfc-2031b516e8bf
+    # The identity used by GitHub Actions may change these resources and their folder, and nothing else.
+    # It is not a workspace administrator.
+    permissions:
+      - level: CAN_MANAGE
+        service_principal_name: ${var.deployer}

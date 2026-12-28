@@ -8,6 +8,7 @@
 
 dbutils.widgets.text("catalog", "taxi_dev")
 dbutils.widgets.dropdown("with_lab", "true", ["true", "false"])
+dbutils.widgets.text("deployer", "")
 
 # COMMAND ----------
 
@@ -31,6 +32,19 @@ for statement in (
     f"ALTER SCHEMA {lake.gold} SET TAGS ('domain' = 'mobility', 'layer' = 'gold')",
 ):
     spark.sql(statement)
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## The identity that deploys from GitHub
+# MAGIC The alert and the Genie space check that their author can read Gold. It gets that, and no right to write.
+
+# COMMAND ----------
+
+deployer = dbutils.widgets.get("deployer")
+if deployer:
+    spark.sql(f"GRANT USE CATALOG ON CATALOG {lake.catalog} TO `{deployer}`")
+    spark.sql(f"GRANT USE SCHEMA, SELECT ON SCHEMA {lake.gold} TO `{deployer}`")
 
 # COMMAND ----------
 

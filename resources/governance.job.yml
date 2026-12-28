@@ -8,6 +8,8 @@ resources:
           default: ${var.catalog}
         - name: with_lab
           default: ${var.with_lab}
+        - name: deployer
+          default: ${var.deployer}
       tasks:
         - task_key: rights
           notebook_task:
