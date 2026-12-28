@@ -39,6 +39,11 @@ La recherche d'orphelins utilisait `spark.table(a)[colonne] == spark.table(b)[co
 appel à `spark.table` crée un nouvel objet, et Spark ne sait plus de quel tableau vient la colonne :
 `CANNOT_RESOLVE_DATAFRAME_COLUMN`. Solution : renommer la clé et joindre avec `on="colonne"`.
 
+**Une médiane qui changeait toute seule.** La comparaison de l'étape 9 a trouvé une seule table différente :
+`congestion_impact`. Elle utilisait `percentile_approx`, dont le résultat dépend de l'ordre de lecture des
+lignes. Les deux versions étaient « justes », mais pas identiques. Avec `median`, exacte, l'écart a disparu.
+Retenez la question : ce calcul rend-il toujours le même résultat sur les mêmes données ?
+
 ## Exercices
 
 1. Ajoutez une dimension `dim_rate_code` et sa clé étrangère.

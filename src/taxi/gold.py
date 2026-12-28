@@ -103,15 +103,16 @@ def congestion_impact(fact: str) -> str:
     """Same month, one year apart, for trips that touch the zone and for all the others.
 
     The 1st to 4th of January are left out of every year: in 2025 the charge had not started yet, and
-    removing them everywhere keeps the months comparable.
+    removing them everywhere keeps the months comparable. The medians are exact: an approximate one
+    depends on the order in which rows are read, so two correct runs would disagree.
     """
     return f"""
 WITH monthly AS (
   SELECT year(pickup_date) AS year, month(pickup_date) AS month, touches_congestion_zone,
          count(*) / count(DISTINCT pickup_date) AS trips_per_day,
-         percentile_approx(trip_duration_min, 0.5) AS median_duration_min,
-         percentile_approx(average_speed_mph, 0.5) AS median_speed_mph,
-         percentile_approx(total_amount, 0.5) AS median_total_amount
+         median(trip_duration_min) AS median_duration_min,
+         median(average_speed_mph) AS median_speed_mph,
+         median(total_amount) AS median_total_amount
   FROM {fact}
   WHERE NOT (month(pickup_date) = 1 AND day(pickup_date) < {CONGESTION_PRICING_START.day})
   GROUP BY year(pickup_date), month(pickup_date), touches_congestion_zone

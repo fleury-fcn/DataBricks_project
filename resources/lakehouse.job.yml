@@ -23,6 +23,7 @@ resources:
           pipeline_task:
             pipeline_id: ${resources.pipelines.medallion.id}
         - task_key: checks
+          disable_auto_optimization: true # a failed check will fail again: do not retry
           depends_on:
             - task_key: refresh_pipeline
           notebook_task:
@@ -42,6 +43,7 @@ resources:
             op: EQUAL_TO
             right: "true"
         - task_key: compare_with_lab
+          disable_auto_optimization: true # a failed check will fail again: do not retry
           depends_on:
             - task_key: is_lab_enabled
               outcome: "true"

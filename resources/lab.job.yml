@@ -31,6 +31,7 @@ resources:
           notebook_task:
             notebook_path: ../notebooks/08_gold.py
         - task_key: checks
+          disable_auto_optimization: true # a failed check will fail again: do not retry
           depends_on:
             - task_key: gold
           notebook_task:
