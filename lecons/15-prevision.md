@@ -43,8 +43,8 @@ Ces chiffres de dev datent de la première exécution. Ils bougent un peu à cha
 production, avec 31 mois d'exemples, il réduit l'erreur de 17 % par rapport à la meilleure prévision simple. Le
 code est le même : c'est la quantité d'histoire qui a changé.
 
-Le tableau de bord montre où il se trompe le plus : il prévoit trop de courses la première semaine de septembre
-2026, celle de *Labor Day*. Il ne connaît pas les jours fériés, c'est le premier exercice ci-dessous.
+Le tableau de bord montre où il se trompe le plus : il prévoit trop de courses du 1er au 7 septembre 2026,
+jour de *Labor Day*. Les jours fériés ne font pas partie de ses entrées : c'est le premier exercice ci-dessous.
 
 ## Option : un assistant sur la documentation
 

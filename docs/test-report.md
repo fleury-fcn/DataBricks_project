@@ -38,8 +38,8 @@ State on 28 December 2026. Three lists: what was run and passed, what was measur
 The model was trained twice in production on the same months: 14.68 %, then 14.63 %. A new training moves the
 error by a few hundredths of a point, so a gap that small between two models proves nothing.
 
-The dashboard shows where the model is weakest: it expects too many trips in the first week of September 2026,
-the week of Labor Day. It does not know the public holidays.
+The dashboard shows where the model is weakest: it expects too many trips from 1 to 7 September 2026, up to
+Labor Day. The public holidays are not among its inputs.
 
 | Dev, 4 months | Value |
 | --- | ---: |
