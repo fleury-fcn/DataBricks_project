@@ -44,6 +44,10 @@ rafraîchit que les tables qu'on lui nomme. Les deux couches ne disaient plus la
 arrêté le job, avec 46 échecs sur 306. Sans eux, le tableau de bord aurait affiché d'anciens chiffres, et tout
 aurait semblé normal.
 
+La production demandait les mois `2024-01:2026-10`. Le job mensuel aurait donc réussi chaque mois, en vert, sans
+jamais charger de nouveau mois. Aucun test ne le voyait, car rien n'échouait. La liste est maintenant ouverte
+(`2024-01:now`) et un test refuse une fin fixe. Un job vert prouve qu'il a tourné, pas qu'il a servi.
+
 ## Présenter le projet
 
 En entretien, racontez une décision et non une liste d'outils. Par exemple : « 0,03 % de lignes aberrantes

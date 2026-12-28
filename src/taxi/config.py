@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime
 
 TLC_BASE_URL = "https://d37ci6vzurychx.cloudfront.net"
 FIRST_MONTH = "2024-01"
@@ -90,13 +90,18 @@ def month_range(first: str, last: str) -> list[str]:
     return [f"{i // 12:04d}-{i % 12 + 1:02d}" for i in range(start, end + 1)]
 
 
-def parse_months(text: str) -> list[str]:
-    """Read a job parameter: `2024-01,2024-03` is a list, `2024-01:2024-03` is a range."""
+def parse_months(text: str, today: date | None = None) -> list[str]:
+    """Read a job parameter: `2024-01,2024-03` is a list, `2024-01:2024-03` is a range.
+
+    `2024-01:now` goes on until the current month. A month that is not published yet is simply reported as such.
+    """
     months: list[str] = []
     for part in filter(None, (p.strip() for p in text.split(","))):
         if ":" in part:
-            first, last = part.split(":", 1)
-            months.extend(month_range(first.strip(), last.strip()))
+            first, last = (p.strip() for p in part.split(":", 1))
+            if last == "now":
+                last = f"{today or datetime.now(UTC).date():%Y-%m}"
+            months.extend(month_range(first, last))
         else:
             months.append(validate_month(part))
     if not months:
