@@ -73,4 +73,5 @@ The same defect from another vendor is still rejected, because it is rare there 
 ## Alert threshold
 
 The job stops when more than 10 % of a month goes to quarantine, or more than half of the rows of one vendor.
+Vendors with fewer than 1,000 rows in the month are ignored: a share of almost nothing means nothing.
 The four sample months are between 3.2 % and 4.4 %.

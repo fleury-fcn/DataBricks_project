@@ -9,9 +9,15 @@ MAX_QUARANTINE_SHARE = 0.10
 # A global share hides a vendor whose rows are all rejected, if that vendor is small. This is how one
 # million real trips were first lost: see docs/quality-rules.md.
 MAX_VENDOR_QUARANTINE_SHARE = 0.50
+# Below this many rows in a month, a vendor's share means nothing: vendor 6 had 489 rows in January 2025.
+MIN_VENDOR_ROWS = 1000
 
 
-def monthly_checks(lake: Lakehouse, max_quarantine_share: float = MAX_QUARANTINE_SHARE) -> str:
+def monthly_checks(
+    lake: Lakehouse,
+    max_quarantine_share: float = MAX_QUARANTINE_SHARE,
+    min_vendor_rows: int = MIN_VENDOR_ROWS,
+) -> str:
     """One row per month and per check, with the observed and the expected value."""
     return f"""
 WITH source AS (
@@ -34,7 +40,7 @@ vendors AS (
       SELECT source_month, vendor_id, 0 AS rejected FROM {lake.silver}.trips
       UNION ALL
       SELECT source_month, vendor_id, 1 AS rejected FROM {lake.silver}.trips_quarantine
-    ) GROUP BY source_month, vendor_id
+    ) GROUP BY source_month, vendor_id HAVING count(*) >= {min_vendor_rows}
   ) GROUP BY source_month
 ),
 fact AS (

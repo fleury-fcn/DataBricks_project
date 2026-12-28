@@ -64,7 +64,7 @@ model = mlflow.sklearn.load_model(f"models:/{MODEL}@champion")
 rows = (
     spark.table(f"{lake.ml}.features_zone_hour")
     .where(f"day >= DATE'{dbutils.widgets.get('test_start')}'")
-    .select("pickup_zone_id", "day", "hour", *FEATURES)
+    .select("pickup_zone_id", "day", *FEATURES)  # hour is one of the features
     .toPandas()
 )
 rows["predicted_trips"] = model.predict(rows[FEATURES].astype("float64"))

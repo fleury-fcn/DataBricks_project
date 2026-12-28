@@ -10,7 +10,7 @@ LAKE = Lakehouse("spark_catalog")
 def build(spark):
     """Create a tiny but complete lakehouse: 10 source rows, 9 valid, 1 rejected."""
 
-    def _build(**changes):
+    def _build(min_vendor_rows=1, **changes):
         n = {"source": 10, "bronze": 10, "rescued": 0, "silver": 9, "ids": 9, "quarantine": 1, "fact": 9, "daily": 9}
         n |= {"rejected_vendor": 1} | changes
         for db in ("ops", "bronze", "silver", "gold"):
@@ -40,7 +40,11 @@ def build(spark):
         )
         table("gold.fact_trips", f"SELECT {month}, 10D AS total_amount FROM range({n['fact']})")
         table("gold.kpi_daily", f"SELECT DATE'2024-01-01' AS pickup_date, {n['daily']}L AS trips")
-        return {r.check_name for r in spark.sql(monthly_checks(LAKE)).collect() if not r.passed}
+        return {
+            r.check_name
+            for r in spark.sql(monthly_checks(LAKE, min_vendor_rows=min_vendor_rows)).collect()
+            if not r.passed
+        }
 
     return _build
 
@@ -63,3 +67,7 @@ def test_a_healthy_lakehouse_passes_every_check(build):
 )
 def test_each_defect_is_caught_by_the_right_check(build, defect, expected):
     assert build(**defect) == expected
+
+
+def test_a_tiny_vendor_does_not_raise_the_alarm(build):
+    assert build(min_vendor_rows=2, rejected_vendor=7) == set()
