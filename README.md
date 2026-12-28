@@ -1,5 +1,7 @@
 # NYC Taxi Lakehouse
 
+**English** · [Français](README.fr.md)
+
 [![CI](https://github.com/fleury-fcn/DataBricks_project/actions/workflows/ci.yml/badge.svg)](https://github.com/fleury-fcn/DataBricks_project/actions/workflows/ci.yml)
 
 A complete data platform on Databricks, from raw public files to a dashboard, a forecast and an automated
