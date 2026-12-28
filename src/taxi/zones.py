@@ -8,12 +8,14 @@ from pyspark.sql import functions as F
 TRACKED = ("borough", "zone_name", "service_zone")
 
 
-def clean_zones(raw: DataFrame) -> DataFrame:
+def clean_zones(raw: DataFrame, keep: tuple[str, ...] = ()) -> DataFrame:
+    """Rename and trim the lookup. `keep` lists the technical columns to carry along."""
     return raw.select(
         F.col("LocationID").cast("int").alias("zone_id"),
         F.trim("Borough").alias("borough"),
         F.trim("Zone").alias("zone_name"),
         F.trim("service_zone").alias("service_zone"),
+        *keep,
     )
 
 

@@ -1,6 +1,6 @@
 from datetime import date
 
-from taxi.zones import close_and_open_versions
+from taxi.zones import clean_zones, close_and_open_versions
 
 COLUMNS = "zone_id int, borough string, zone_name string, service_zone string"
 
@@ -14,6 +14,15 @@ def apply(spark, day, *rows):
 
 def versions(spark, zone_id):
     return spark.table("zones_history").where(f"zone_id = {zone_id}").orderBy("valid_from").collect()
+
+
+def test_clean_zones_trims_and_can_keep_technical_columns(spark):
+    raw = spark.createDataFrame(
+        [("7", " Queens", "Astoria ", "Boro Zone", "f.csv")],
+        "LocationID string, Borough string, Zone string, service_zone string, _source_file string",
+    )
+    row = clean_zones(raw, keep=("_source_file",)).collect()[0]
+    assert tuple(row) == (7, "Queens", "Astoria", "Boro Zone", "f.csv")
 
 
 def test_history_of_a_zone(delta):

@@ -54,8 +54,7 @@ def trips_quarantine():
 
 @dp.temporary_view(name="zones_clean")
 def zones_clean():
-    raw = spark.readStream.table(f"{lake.bronze}.zones_raw")
-    return clean_zones(raw).withColumn("_ingested_at", raw["_ingested_at"])
+    return clean_zones(spark.readStream.table(f"{lake.bronze}.zones_raw"), keep=("_ingested_at",))
 
 
 dp.create_streaming_table(
