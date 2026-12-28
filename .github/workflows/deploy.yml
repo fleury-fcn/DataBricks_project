@@ -28,4 +28,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: databricks/setup-cli@29d6ef6fff8633171b332ddf59dcf0989cb3c42f # v1.33.0
       - run: databricks bundle validate -t prod
+      - run: databricks bundle plan -t prod # leaves a trace of what is about to change
       - run: databricks bundle deploy -t prod
