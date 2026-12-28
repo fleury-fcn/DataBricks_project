@@ -63,6 +63,12 @@ def test_every_production_job_names_its_owner():
         assert all(r["permissions"][0]["level"] == "IS_OWNER" for r in prod[kind].values())
 
 
+def test_production_never_stops_at_a_fixed_month():
+    """A fixed last month would let the monthly job succeed forever without loading anything new."""
+    prod = yaml.safe_load((ROOT / "databricks.yml").read_text())["targets"]["prod"]
+    assert prod["variables"]["months"].endswith(":now")
+
+
 def test_the_dashboard_file_matches_the_script_that_builds_it():
     import json
     import sys

@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 
 from taxi.config import Lakehouse, month_range, parse_months
@@ -13,6 +15,11 @@ def test_full_history_is_34_months():
 
 def test_parse_months_mixes_ranges_and_lists_without_duplicates():
     assert parse_months("2024-01:2024-03, 2024-02, 2025-01") == ["2024-01", "2024-02", "2024-03", "2025-01"]
+
+
+def test_now_follows_the_calendar():
+    assert parse_months("2024-01:now", date(2024, 3, 5)) == ["2024-01", "2024-02", "2024-03"]
+    assert parse_months("2026-10:now", date(2027, 1, 5))[-1] == "2027-01"
 
 
 @pytest.mark.parametrize("bad", ["", "2024-13", "2024-1", "january", "2024-03:2024-01"])

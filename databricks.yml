@@ -47,7 +47,7 @@ targets:
       root_path: /Workspace/deployments/${bundle.name}/${bundle.target}
     variables:
       catalog: taxi_prod
-      months: "2024-01:2026-10"
+      months: "2024-01:now" # each monthly run looks for the months published since the last one
       test_start: auto
       test_end: auto
       deployer: 80f03f43-fd1c-474a-aee5-36369683ca53
