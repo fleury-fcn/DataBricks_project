@@ -16,6 +16,7 @@ import time
 sys.path.append(os.path.abspath("../src"))
 
 from taxi.config import Lakehouse
+from taxi.delta_utils import sql_with_retry
 
 lake = Lakehouse(dbutils.widgets.get("catalog"), lab=True)
 COPY = f"{lake.silver}.trips_playground"
@@ -37,11 +38,8 @@ def version() -> int:
 
 # COMMAND ----------
 
-# Databricks compacts small files by itself after a write. That background commit can collide with the
-# RESTORE below (ConcurrentWriteException), so it is switched off on this small copy.
 spark.sql(f"""
-CREATE OR REPLACE TABLE {COPY}
-TBLPROPERTIES (delta.enableChangeDataFeed = true, delta.autoOptimize.autoCompact = false) AS
+CREATE OR REPLACE TABLE {COPY} TBLPROPERTIES (delta.enableChangeDataFeed = true) AS
 SELECT * EXCEPT (warnings) FROM {lake.silver}.trips WHERE source_month = '2024-01'
 """)
 start_version, start_rows = version(), rows()
@@ -51,14 +49,16 @@ print(f"Version {start_version}: {start_rows:,} rows")
 
 # MAGIC %md
 # MAGIC ## 2. A mistake, and how to undo it
+# MAGIC Databricks compacts small files in the background just after a write. That commit can get in before
+# MAGIC ours, and Delta then refuses ours with `ConcurrentWriteException`. `sql_with_retry` tries again.
 
 # COMMAND ----------
 
-spark.sql(f"DELETE FROM {COPY} WHERE payment_type_id = 1")  # oops: every card payment is gone
+sql_with_retry(spark, f"DELETE FROM {COPY} WHERE payment_type_id = 1")  # oops: every card payment is gone
 print(f"After the mistake: {rows():,} rows")
 print(f"The previous version is still readable: {rows(f'VERSION AS OF {start_version}'):,} rows")
 
-spark.sql(f"RESTORE TABLE {COPY} TO VERSION AS OF {start_version}")
+sql_with_retry(spark, f"RESTORE TABLE {COPY} TO VERSION AS OF {start_version}")
 assert rows() == start_rows
 print(f"After RESTORE: {rows():,} rows")
 
@@ -71,7 +71,7 @@ print(f"After RESTORE: {rows():,} rows")
 # COMMAND ----------
 
 before = version()
-spark.sql(f"UPDATE {COPY} SET passenger_count = 1 WHERE passenger_count IS NULL AND pickup_zone_id = 7")
+sql_with_retry(spark, f"UPDATE {COPY} SET passenger_count = 1 WHERE passenger_count IS NULL AND pickup_zone_id = 7")
 changes = spark.sql(f"""
 SELECT _change_type, count(*) AS rows FROM table_changes('{COPY}', {before + 1}) GROUP BY _change_type
 """)
@@ -92,7 +92,7 @@ SHUFFLED, CLUSTERED = f"{COPY}_shuffled", f"{COPY}_clustered"
 source = f"SELECT * EXCEPT (warnings) FROM {lake.silver}.trips"
 spark.sql(f"CREATE OR REPLACE TABLE {SHUFFLED} AS {source} DISTRIBUTE BY rand()")
 spark.sql(f"CREATE OR REPLACE TABLE {CLUSTERED} CLUSTER BY (pickup_zone_id) AS {source}")
-spark.sql(f"OPTIMIZE {CLUSTERED} FULL")
+sql_with_retry(spark, f"OPTIMIZE {CLUSTERED} FULL")
 
 QUERY = "SELECT count(*), sum(total_amount) FROM {t} WHERE pickup_zone_id = 7"
 
