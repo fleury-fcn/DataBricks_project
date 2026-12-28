@@ -45,5 +45,5 @@ can do a lot of harm to an average, so the share alone is not a good reason to i
 
 ## Alert threshold
 
-The job stops when more than 10 % of a month goes to quarantine. The four months measured are between 3.1 %
+The job stops when more than 10 % of a month goes to quarantine. The four months measured are between 3.2 %
 and 4.4 %.

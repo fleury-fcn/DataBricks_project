@@ -36,7 +36,9 @@ targets:
   prod:
     mode: production
     workspace:
-      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+      # A folder of its own at the root, which only administrators can change. /Workspace/Shared would let
+      # every user of the workspace edit production code.
+      root_path: /Workspace/deployments/${bundle.name}/${bundle.target}
     variables:
       catalog: taxi_prod
       months: "2024-01:2026-10"

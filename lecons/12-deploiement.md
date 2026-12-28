@@ -42,6 +42,11 @@ databricks bundle run -t dev lakehouse # lancer un job
 - Une indentation cassée dans un fichier de job. Le bundle entier refusait de se charger.
 - Une option qui n'accepte plus les virgules : `--full-refresh 'table1 table2'`, avec un espace.
 
+- Le tout premier déploiement de prod a échoué à moitié : le pipeline voulait un catalogue qui n'existait pas
+  encore, et Genie refusait des tables absentes. D'où `scripts/first_deployment.sh`, qui respecte l'ordre.
+- Le bundle a prévenu que `/Workspace/Shared` est modifiable par tous. Le code de production a maintenant son
+  propre dossier.
+
 Le premier cas est maintenant attrapé par `tests/test_bundle.py`, en une fraction de seconde.
 
 ## Exercices
