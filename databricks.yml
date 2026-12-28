@@ -1,0 +1,33 @@
+bundle:
+  name: nyc_taxi_lakehouse
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Catalog that receives every table of the environment
+  months:
+    description: Months to load, as a list (2024-01,2024-02) or a range (2024-01:2024-03)
+  with_lab:
+    description: Also build the hand-written version of the layers (steps 5 to 8)
+    default: "false"
+
+targets:
+  # Everyday work: a few months, nothing scheduled, resources prefixed with the user name.
+  dev:
+    mode: development
+    default: true
+    variables:
+      catalog: taxi_dev
+      months: "2024-01:2024-03,2025-01"
+      with_lab: "true"
+
+  # Stable version: full history, monthly schedule.
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: taxi_prod
+      months: "2024-01:2026-10"

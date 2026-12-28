@@ -1,0 +1,23 @@
+resources:
+  jobs:
+    foundations:
+      name: taxi-foundations
+      description: Steps 2 and 3. Creates the catalog objects and downloads the source files.
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: months
+          default: ${var.months}
+        - name: with_lab
+          default: ${var.with_lab}
+      tasks:
+        - task_key: setup
+          notebook_task:
+            notebook_path: ../notebooks/02_setup.py
+        - task_key: download
+          depends_on:
+            - task_key: setup
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          notebook_task:
+            notebook_path: ../notebooks/03_download.py

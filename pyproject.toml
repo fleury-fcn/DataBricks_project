@@ -1,0 +1,27 @@
+[project]
+name = "nyc-taxi-lakehouse"
+version = "0.1.0"
+description = "End-to-end lakehouse on Databricks: NYC yellow taxi trips and the 2025 congestion charge"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Fleury Niyokwizera" }]
+
+[project.optional-dependencies]
+dev = ["pyspark==4.0.0", "delta-spark==4.0.0", "pytest>=8", "ruff>=0.6", "pandas", "pyarrow", "scikit-learn", "requests", "pyyaml"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["notebooks/00_legacy"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# Databricks injects spark, dbutils and display at run time.
+"notebooks/*.py" = ["F821", "E402", "I001"]
+"pipelines/*.py" = ["F821", "E402", "I001"]
