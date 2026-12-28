@@ -14,6 +14,7 @@ State on 28 December 2026. Three lists: what was run and passed, what was measur
 | Failure on purpose (rejection limit set to zero) | Dev | Only the 4 targeted checks out of 32 failed, the next tasks did not start |
 | Repair of that run | Dev | Failed tasks and the next ones restarted, the pipeline did not |
 | Whole monthly chain in one run: pipeline, checks, metric view, training, predictions, dashboard | Production, 34 months | Passed in 10 min 51 s, row counts unchanged, no failed check |
+| Deployment by GitHub Actions after a merge into `main` | Production | Signed in without any stored secret, deployed by an identity that is not an administrator. The first two attempts failed: see [lesson 12](../lecons/12-deploiement.md) |
 | Rights | Dev and production | `taxi_analysts` can select from `gold` only, read in `information_schema` |
 | Row filter and column mask | Dev | A user outside `taxi_engineers` sees Manhattan only, without the tips |
 | Genie, "What is the average ticket in Manhattan?" | Dev | 22.87 USD, same as the control query |
@@ -48,8 +49,6 @@ Labor Day. The public holidays are not among its inputs.
 
 ## Not verified
 
-- **Automatic deployment from GitHub.** The workflow is ready and skipped: it needs a service principal and a
-  trust policy, created by an account administrator. Production was deployed by hand from `main`.
 - **Rights with a second user.** They were read in the catalog, not tried by signing in as an analyst.
 - **Start on file arrival.** The trigger is active in production, but no new file has arrived since. The first
   real test will be the publication of the next month.
