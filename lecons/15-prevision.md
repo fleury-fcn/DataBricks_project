@@ -28,7 +28,20 @@ pourcentage d'erreur classique explose quand la demande est proche de zéro.
 
 ## Les résultats
 
-@@RESULTS@@
+| Prévision | Dev : 5 semaines pour apprendre | Production : 31 mois pour apprendre |
+| --- | ---: | ---: |
+| Notre modèle | 17,00 % | **14,68 %** |
+| Moyenne des 4 dernières semaines | **16,48 %** | 17,68 % |
+| Même heure la semaine dernière | 18,95 % | 18,75 % |
+
+Erreur WAPE, sur 50 zones et des jours jamais vus : du 4 au 31 mars 2024 en dev, septembre et octobre 2026 en
+production.
+
+Ces chiffres de dev datent de la première exécution. Ils bougent un peu à chaque changement de règles.
+
+**En dev, le modèle a perdu.** Il n'a pas été promu, et c'est la barrière automatique qui l'a décidé. En
+production, avec 31 mois d'exemples, il réduit l'erreur de 17 % par rapport à la meilleure prévision simple. Le
+code est le même : c'est la quantité d'histoire qui a changé.
 
 ## Option : un assistant sur la documentation
 
