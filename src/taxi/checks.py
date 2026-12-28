@@ -6,6 +6,9 @@ from taxi.config import Lakehouse
 
 # Above this share, something changed in the source and a human must look. See docs/quality-rules.md.
 MAX_QUARANTINE_SHARE = 0.10
+# A global share hides a vendor whose rows are all rejected, if that vendor is small. This is how one
+# million real trips were first lost: see docs/quality-rules.md.
+MAX_VENDOR_QUARANTINE_SHARE = 0.50
 
 
 def monthly_checks(lake: Lakehouse, max_quarantine_share: float = MAX_QUARANTINE_SHARE) -> str:
@@ -23,6 +26,17 @@ silver AS (
   FROM {lake.silver}.trips GROUP BY source_month
 ),
 quarantine AS (SELECT source_month, count(*) AS n FROM {lake.silver}.trips_quarantine GROUP BY source_month),
+vendors AS (
+  SELECT source_month, max(rejected / n) AS worst_share, max_by(vendor_id, rejected / n) AS worst_vendor
+  FROM (
+    SELECT source_month, vendor_id, count(*) AS n, sum(rejected) AS rejected
+    FROM (
+      SELECT source_month, vendor_id, 0 AS rejected FROM {lake.silver}.trips
+      UNION ALL
+      SELECT source_month, vendor_id, 1 AS rejected FROM {lake.silver}.trips_quarantine
+    ) GROUP BY source_month, vendor_id
+  ) GROUP BY source_month
+),
 fact AS (
   SELECT source_month, count(*) AS n, round(sum(total_amount), 2) AS revenue
   FROM {lake.gold}.fact_trips GROUP BY source_month
@@ -61,4 +75,7 @@ SELECT source_month, 'fact_revenue_equals_silver', abs(fact_revenue - silver_rev
        fact_revenue, silver_revenue, 'USD, 1 dollar of rounding allowed' FROM wide
 UNION ALL
 SELECT source_month, 'quarantine_share_is_usual', quarantine <= {max_quarantine_share} * bronze AND bronze > 0,
-       round(quarantine / nullif(bronze, 0), 4), {max_quarantine_share}, 'Share of rejected rows' FROM wide"""
+       round(quarantine / nullif(bronze, 0), 4), {max_quarantine_share}, 'Share of rejected rows' FROM wide
+UNION ALL
+SELECT source_month, 'no_vendor_mostly_rejected', worst_share <= {MAX_VENDOR_QUARANTINE_SHARE},
+       round(worst_share, 4), {MAX_VENDOR_QUARANTINE_SHARE}, 'Worst vendor: ' || worst_vendor FROM vendors"""

@@ -30,7 +30,7 @@ def test_resource_files_are_valid_yaml(file):
     assert resources(file)
 
 
-@pytest.mark.parametrize("path", notebook_tasks())
+@pytest.mark.parametrize("path", list(notebook_tasks()))
 def test_every_task_points_to_an_existing_notebook(path):
     assert (ROOT / "resources" / path).resolve().is_file()
 

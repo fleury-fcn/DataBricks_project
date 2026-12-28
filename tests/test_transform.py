@@ -83,6 +83,24 @@ def test_missing_passengers_only_raise_a_warning(spark):
     assert row.warnings == ["known_passengers"]
 
 
+NO_DROPOFF = {"VendorID": 7, "tpep_dropoff_datetime": GOOD["tpep_pickup_datetime"]}
+
+
+def test_vendor_7_trips_are_kept_with_an_unknown_duration(spark):
+    row = valid_trips(flag_trips(clean_trips(bronze(spark, NO_DROPOFF)))).collect()[0]
+    assert row.trip_duration_min is None and row.warnings == ["known_duration"]
+
+
+def test_an_absurd_distance_is_caught_even_without_a_duration(spark):
+    flagged = flag_trips(clean_trips(bronze(spark, NO_DROPOFF | {"trip_distance": 5000.0})))
+    assert quarantined_trips(flagged).collect()[0].failed_rules == ["plausible_speed"]
+
+
+def test_another_vendor_with_equal_times_is_still_rejected(spark):
+    flagged = flag_trips(clean_trips(bronze(spark, NO_DROPOFF | {"VendorID": 1})))
+    assert "dropoff_after_pickup" in quarantined_trips(flagged).collect()[0].failed_rules
+
+
 def test_identical_rows_share_a_fingerprint_and_others_do_not(spark):
     ids = [r.trip_id for r in clean_trips(bronze(spark, {}, {}, {"tip_amount": 4.01})).collect()]
     assert ids[0] == ids[1] != ids[2]
@@ -100,6 +118,6 @@ def test_an_unexpected_missing_column_stops_the_load(spark):
 
 
 def test_every_rule_uses_only_known_columns():
-    columns = set(CLEAN_NAMES) | {"source_month", "trip_duration_min"}
+    columns = set(CLEAN_NAMES) | {"source_month", "trip_duration_min", "duration_is_known"}
     for condition in QUARANTINE_RULES.values():
         assert any(name in condition for name in columns)

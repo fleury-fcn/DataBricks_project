@@ -6,7 +6,7 @@ from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 
 from taxi.quality import QUARANTINE_RULES, WARNING_RULES, failed_rules_sql
-from taxi.schemas import CLEAN_NAMES, OPTIONAL_SOURCES, TRIP_COLUMNS
+from taxi.schemas import CLEAN_NAMES, OPTIONAL_SOURCES, TRIP_COLUMNS, VENDORS_WITHOUT_DROPOFF_TIME
 
 
 def clean_trips(bronze: DataFrame) -> DataFrame:
@@ -22,12 +22,16 @@ def clean_trips(bronze: DataFrame) -> DataFrame:
             raise ValueError(f"Column {col.source} is missing from the source")
 
     typed = bronze.select(*selected, "source_month", F.col("_source_file"), F.col("_ingested_at"))
+    vendors = ", ".join(str(v) for v in VENDORS_WITHOUT_DROPOFF_TIME)
+    typed = typed.withColumn("duration_is_known", F.expr(f"NOT (vendor_id IN ({vendors}) AND dropoff_at = pickup_at)"))
     return typed.withColumns(
         {
             # The TLC gives no trip identifier. The fingerprint covers every business column, so two rows
             # share it only when they are strictly identical.
             "trip_id": F.xxhash64(*CLEAN_NAMES),
-            "trip_duration_min": F.expr("timestampdiff(SECOND, pickup_at, dropoff_at) / 60.0D"),
+            "trip_duration_min": F.expr(
+                "CASE WHEN duration_is_known THEN timestampdiff(SECOND, pickup_at, dropoff_at) / 60.0D END"
+            ),
         }
     )
 
