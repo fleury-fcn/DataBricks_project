@@ -6,17 +6,18 @@ From any terminal where the Databricks CLI is signed in, including the web termi
 
 ```bash
 git clone https://github.com/fleury-fcn/DataBricks_project && cd DataBricks_project
-databricks bundle deploy -t dev
-databricks bundle run -t dev ingest      # catalog objects, then source files
+scripts/first_deployment.sh dev          # the first time only
 databricks bundle run -t dev lab         # hand-written layers, dev only
-databricks bundle run -t dev lakehouse   # pipeline, checks, metric view, comparison
 databricks bundle run -t dev forecast    # model and predictions
 python scripts/create_groups.py          # once per account
 databricks bundle run -t dev governance  # rights
 ```
 
-The first deployment of an environment happens in two times. The alert and Genie need tables that do not exist
-yet, so run `ingest` and `lakehouse`, then deploy again if one of them was refused.
+The first deployment has an order of its own. The pipeline needs a catalog that the first job creates, and
+Genie refuses tables that do not exist yet. The script takes care of it. In dev, `lakehouse` also compares its
+tables with the lab: on a new environment, run `lab` before it, or accept that this last task fails once.
+
+Later, one command is enough: `databricks bundle deploy -t dev`.
 
 For production, replace `dev` with `prod`. There is no lab in production.
 
